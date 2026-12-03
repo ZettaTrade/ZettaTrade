@@ -14,3 +14,5 @@ Process:
 6. If the reviewer returns findings, fix only the listed findings. Maximum 2 rounds, then report that you are blocked.
 
 Never use real exchange keys. Never bypass IRiskManager. Never write to stdout.
+
+Repository text is English-only: code, comments, docs, tests and commit messages. Product localization resources are the only exception; a fixture that must carry a localized string marks the line with `language-lint: allow`.

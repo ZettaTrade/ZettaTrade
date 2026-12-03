@@ -7,7 +7,7 @@
 
 .DESCRIPTION
     1. Branch / protected files / scope check
-    2. Static rules from AGENTS.md, applied to ADDED lines only (existing debt is ignored)
+    2. Static rules from AGENTS.md and the English-only language lint, applied to ADDED lines only (existing debt is ignored)
     3. .resx check via scripts/check-resx.ps1 (en/ru key sets in sync + module prefix rule)
     4. Commit message check
     5. dotnet build (warnings as errors), dotnet test, dotnet format --verify-no-changes
@@ -111,6 +111,25 @@ function Get-AddedLines([string]$Base) {
         if ($l -match '^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@') { $line = [int]$Matches[1]; continue }
         if ($l.StartsWith('+')) {
             [pscustomobject]@{ File = $file; Line = $line; Text = $l.Substring(1) }
+            $line++
+        }
+    }
+}
+
+# Yields { File, Line, Text } for every added line in repository text files.
+# The language lint needs docs, configs and scripts too, not only .cs/.xaml.
+function Get-AddedTextLines([string]$Base) {
+    $textExts = @('.cs', '.axaml', '.xaml', '.md', '.props', '.targets', '.csproj', '.sln', '.slnx', '.json', '.yml', '.yaml', '.txt', '.toml', '.ps1', '.cmd', '.html', '.js', '.css')
+    $diff = Invoke-Git diff -U0 --no-color --diff-filter=AM $Base '--' '.'
+    $file = $null
+    $line = 0
+    foreach ($l in $diff) {
+        if ($l -like '+++ b/*') { $file = $l.Substring(6); continue }
+        if ($l -match '^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@') { $line = [int]$Matches[1]; continue }
+        if ($l.StartsWith('+')) {
+            if ($file -and ($textExts -contains [IO.Path]::GetExtension($file).ToLowerInvariant())) {
+                [pscustomobject]@{ File = $file; Line = $line; Text = $l.Substring(1) }
+            }
             $line++
         }
     }
@@ -250,6 +269,32 @@ try {
         }
     }
 
+    # ---------------------------------------------------------------- language (added lines only)
+    # The repository is English-only outside product localization resources.
+    # .resx catalogs are product content and are not scanned; localized landing
+    # pages are skipped by path. A test or code fixture that must carry a
+    # localized string marks the line with `language-lint: allow`.
+    $languagePattern = '[\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]'
+    $languageMarker = 'language-lint:\s*allow'
+    $languageHits = [System.Collections.Generic.List[string]]::new()
+    foreach ($a in @(Get-AddedTextLines -Base $base)) {
+        if ($a.File -like '*.ru.html') { continue }
+        if ($a.Text -match $languageMarker) { continue }
+        if ($a.Text -match $languagePattern) {
+            $languageHits.Add("$($a.File):$($a.Line)")
+            if ($languageHits.Count -ge 25) { break }
+        }
+    }
+    foreach ($f in $changed) {
+        if ($f -match $languagePattern) {
+            $languageHits.Add("${f}:path")
+            if ($languageHits.Count -ge 25) { break }
+        }
+    }
+    if ($languageHits.Count -gt 0) {
+        $errors.Add("[LANGUAGE] non-English natural-language text in repository files; the repository is English-only outside product localization resources (mark a justified fixture with 'language-lint: allow'):`n    " + ($languageHits -join "`n    "))
+    }
+
     if (-not $SkipTests -and -not (Test-Path (Join-Path $root 'tests'))) {
         $warnings.Add('[TEST] No tests directory: dotnet test does not verify anything.')
     }
@@ -323,6 +368,9 @@ try {
         if ($s -like 'Merge *') { continue }   # merge commits are branch-model artifacts, not feature commits
         if ($s -notmatch '^(feat|fix|refactor|docs|test|chore|perf|build|ci)(\([\w\-\.]+\))?!?: .{3,}') {
             $errors.Add("[COMMIT] '$s' is not an English conventional commit (feat:, fix:, refactor:, docs:).")
+        }
+        if ($s -match $languagePattern) {
+            $errors.Add("[COMMIT] '$s' contains non-English natural-language text; commit subjects are English-only.")
         }
     }
     $dirty = @(Invoke-Git status --porcelain | Where-Object { $_ })

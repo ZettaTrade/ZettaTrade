@@ -1,5 +1,5 @@
 ## Coding Conventions
-- **ALL code, comments, XML docs, commit messages, and internal strings MUST be in English**
+- **Repository prose is English-only**: code, comments, XML docs, commit messages, docs, skills, agent cards, tests, task prose and config comments. Product localization resources (`.resx` catalogs, localized landing pages and native language display names) are the only exception; a fixture that must carry a localized string marks the line with `language-lint: allow`.
 - User-facing strings go through the localization system
 - File-scoped namespaces
 - Primary constructors where appropriate
