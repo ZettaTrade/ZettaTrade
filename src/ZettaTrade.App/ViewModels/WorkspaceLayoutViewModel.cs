@@ -1,6 +1,7 @@
 namespace ZettaTrade.App.ViewModels;
 
 using System;
+using System.Collections.Generic;
 using System.Reactive.Linq;
 using System.Threading;
 using Avalonia.Controls;
@@ -61,6 +62,22 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     /// <summary>The zero-width shape of the collapsed assistant geometry.</summary>
     private static readonly GridLength Collapsed = new(0);
 
+    /// <summary>
+    /// The responsive breakpoint (T-268): below this window width the tape
+    /// folds into the right tab strip, the assistant becomes a drawer and
+    /// the book/watchlist columns clamp so the chart keeps at least 60 %.
+    /// </summary>
+    public const double CompactBreakpointWidth = 1400;
+
+    /// <summary>The compact workspace's book clamp (keeps the chart at ≥60 % at 1280×800).</summary>
+    public const double CompactBookWidth = 240;
+
+    /// <summary>The compact workspace's watchlist clamp.</summary>
+    public const double CompactWatchlistWidth = 200;
+
+    /// <summary>The compact assistant drawer's width when opened.</summary>
+    public const double CompactAiDrawerWidth = 320;
+
     #endregion
 
     #region Private Fields
@@ -118,6 +135,7 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     private GridLength _bookSplitterColumnWidth = SplitterTrack;
     private double _bookColumnMinWidth = UiSettingsKeys.MinBookPanelWidth;
     private GridLength _tapeColumnWidth = new(UiSettingsKeys.DefaultTapePanelWidth);
+    private double _tapeColumnMinWidth = UiSettingsKeys.MinTapePanelWidth;
     private GridLength _watchlistColumnWidth = new(UiSettingsKeys.DefaultWatchlistPanelWidth);
     private GridLength _aiColumnWidth = new(UiSettingsKeys.DefaultAiPanelWidth);
     private double _aiColumnMinWidth = UiSettingsKeys.MinAiPanelWidth;
@@ -125,6 +143,16 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     private bool _isChartDetached;
     private bool _isBookDetached;
     private bool _isAssistantDetached;
+
+    private double _workspaceWidth = CompactBreakpointWidth;
+    private bool _isCompactWorkspace;
+    private GridLength _bookWidthBeforeCompact = new(UiSettingsKeys.DefaultBookPanelWidth);
+    private GridLength _watchlistWidthBeforeCompact = new(UiSettingsKeys.DefaultWatchlistPanelWidth);
+    private bool _isAiDrawerOpen;
+    private bool _isBookTapeHandleVisible = true;
+
+    /// <summary>Whether the compact geometry was applied (the exit path restores the captures).</summary>
+    private bool _compactGeometryApplied;
 
     #endregion
 
@@ -194,6 +222,21 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
             });
         ToggleDetachCommand.ThrownExceptions.Subscribe(
             ex => _logger.LogError(ex, "The detached-panel toggle failed"));
+
+        // The compact assistant drawer (T-268): below the breakpoint the
+        // assistant column collapses; this toggle opens it at its drawer
+        // width without changing the persisted visibility choice.
+        ToggleAiDrawerCommand = ReactiveCommand.Create<RxVoid, RxVoid>(
+            _ =>
+            {
+                IsAiDrawerOpen = !IsAiDrawerOpen;
+                if (IsCompactWorkspace)
+                {
+                    ApplyCompactAiGeometry();
+                }
+
+                return RxVoid.Default;
+            });
 
         // The assistant column follows the panel: hidden → the column, its
         // splitter track and its min clamp all collapse to zero; shown → the
@@ -305,6 +348,7 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
 
         this.WhenAnyValue(x => x.TapeColumnWidth)
             .Skip(1)
+            .Where(_ => !_compactGeometryApplied)
             .Where(width => !IsSameWidth(width, _persistedTapeWidth))
             .Throttle(DragQuietTime)
             .Select(width => Observable
@@ -466,7 +510,13 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     public bool IsBookDetached
     {
         get => _isBookDetached;
-        private set => this.RaiseAndSetIfChanged(ref _isBookDetached, value);
+        private set
+        {
+            if (this.RaiseAndSetIfChanged(ref _isBookDetached, value))
+            {
+                UpdateBookTapeHandleVisibility();
+            }
+        }
     }
 
     /// <summary>
@@ -486,6 +536,81 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     /// The menu checkboxes bind it with the panel id parameter.
     /// </summary>
     public ReactiveCommand<PanelDetachId, RxVoid> ToggleDetachCommand { get; }
+
+    /// <summary>
+    /// The window's observed width (T-268): the main window writes it on
+    /// every size change and the compact flip follows from it. The
+    /// breakpoint sits at <see cref="CompactBreakpointWidth"/>.
+    /// </summary>
+    public double WorkspaceWidth
+    {
+        get => _workspaceWidth;
+        set
+        {
+            if (EqualityComparer<double>.Default.Equals(_workspaceWidth, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _workspaceWidth, value);
+            UpdateCompactState();
+        }
+    }
+
+    /// <summary>
+    /// Whether the compact workspace geometry stands (T-268): below the
+    /// breakpoint the tape column folds away, the book and watchlist clamp
+    /// and the assistant becomes an on-demand drawer.
+    /// </summary>
+    public bool IsCompactWorkspace
+    {
+        get => _isCompactWorkspace;
+        private set
+        {
+            if (!this.RaiseAndSetIfChanged(ref _isCompactWorkspace, value))
+            {
+                return;
+            }
+
+            this.RaisePropertyChanged(nameof(IsTapeColumnVisible));
+            UpdateBookTapeHandleVisibility();
+        }
+    }
+
+    /// <summary>Whether the tape column hosts its surface (hidden while compact).</summary>
+    public bool IsTapeColumnVisible => !IsCompactWorkspace;
+
+    /// <summary>Whether the book/tape boundary keeps its grab handle (the tape stands and the book is inline).</summary>
+    public bool IsBookTapeHandleVisible
+    {
+        get => _isBookTapeHandleVisible;
+        private set => this.RaiseAndSetIfChanged(ref _isBookTapeHandleVisible, value);
+    }
+
+    /// <summary>
+    /// The tape column's minimum width: the usable minimum while the column
+    /// stands, zero while the compact workspace folds it (a hidden column
+    /// must be allowed to reach zero).
+    /// </summary>
+    public double TapeColumnMinWidth
+    {
+        get => _tapeColumnMinWidth;
+        private set => this.RaiseAndSetIfChanged(ref _tapeColumnMinWidth, value);
+    }
+
+    /// <summary>Whether the compact assistant drawer stands open (T-268).</summary>
+    public bool IsAiDrawerOpen
+    {
+        get => _isAiDrawerOpen;
+        private set => this.RaiseAndSetIfChanged(ref _isAiDrawerOpen, value);
+    }
+
+    /// <summary>
+    /// The compact assistant drawer toggle (T-268): below the breakpoint the
+    /// assistant column collapses; the press opens it at the drawer width
+    /// without changing the persisted visibility choice.
+    /// </summary>
+    public ReactiveCommand<RxVoid, RxVoid> ToggleAiDrawerCommand { get; }
 
     #endregion
 
@@ -573,6 +698,16 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     /// <summary>Apply the visible geometry: the captured width comes back untouched.</summary>
     private void ShowAiColumn()
     {
+        // Compact: the assistant shows as the drawer (or stays collapsed
+        // until the drawer opens) — the persisted width returns only when
+        // the full workspace does.
+        if (_compactGeometryApplied)
+        {
+            _aiColumnShown = true;
+            ApplyCompactAiGeometry();
+            return;
+        }
+
         var restored = new GridLength(
             ClampStoredWidth(_aiWidthAtHide.Value, UiSettingsKeys.MinAiPanelWidth, UiSettingsKeys.DefaultAiPanelWidth));
         _aiWidthAtHide = restored;
@@ -586,15 +721,18 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
     /// <summary>Apply the collapsed geometry; the capture keeps only a width the user actually saw.</summary>
     private void HideAiColumn()
     {
-        if (_aiColumnShown)
+        // While the compact workspace holds the drawer, the 0-width column
+        // is layout, not a widened-hide fact: the persisted width capture
+        // stays untouched.
+        if (_aiColumnShown && !(_compactGeometryApplied && !IsAiDrawerOpen))
         {
             // A drag may still ride the debounce (≤ DragQuietTime old), so
             // the displayed value — not the persisted cache — is the truth
             // a later show must restore.
             _aiWidthAtHide = _aiColumnWidth;
-            _aiColumnShown = false;
         }
 
+        _aiColumnShown = false;
         _appliedAiDisplayWidth = Collapsed;
         AiColumnMinWidth = 0;
         AiSplitterColumnWidth = Collapsed;
@@ -670,6 +808,138 @@ public sealed class WorkspaceLayoutViewModel : ReactiveObject, IAsyncInitializab
             BookColumnWidth = applied;
         }
     }
+
+    #endregion
+
+    #region Compact Workspace (T-268)
+
+    /// <summary>
+    /// Flip the compact geometry when the window crosses the breakpoint
+    /// (T-268): below it the tape folds away, the book and watchlist clamp
+    /// and the assistant column collapses to the drawer. The flip is
+    /// idempotent — only a real crossing applies.
+    /// </summary>
+    private void UpdateCompactState()
+    {
+        var compact = _workspaceWidth > 0 && _workspaceWidth < CompactBreakpointWidth;
+        if (compact == _isCompactWorkspace)
+        {
+            return;
+        }
+
+        if (compact)
+        {
+            EnterCompactWorkspace();
+        }
+        else
+        {
+            ExitCompactWorkspace();
+        }
+    }
+
+    /// <summary>Fold the workspace to the compact geometry, capturing the full-width truths first.</summary>
+    private void EnterCompactWorkspace()
+    {
+        _bookWidthBeforeCompact = _bookColumnWidth;
+        _watchlistWidthBeforeCompact = _watchlistColumnWidth;
+        _compactGeometryApplied = true;
+
+        if (_bookColumnShown)
+        {
+            // The display lead keeps the persistence pipeline silent: the
+            // compact clamp is layout, never a user width.
+            _appliedBookDisplayWidth = new GridLength(CompactBookWidth);
+            BookColumnWidth = new GridLength(CompactBookWidth);
+        }
+
+        _persistedWatchlistWidth = CompactWatchlistWidth;
+        WatchlistColumnWidth = new GridLength(CompactWatchlistWidth);
+
+        // The tape folds away entirely: no column, no grab band above it.
+        TapeColumnMinWidth = 0;
+        TapeColumnWidth = Collapsed;
+
+        // The assistant collapses to the drawer (closed on entry).
+        IsAiDrawerOpen = false;
+        ApplyCompactAiGeometry();
+
+        IsCompactWorkspace = true;
+        _logger.LogInformation(
+            "Workspace folded to the compact geometry at {Width:F0}px (book {Book:F0}px, watchlist {Watchlist:F0}px)",
+            _workspaceWidth,
+            CompactBookWidth,
+            CompactWatchlistWidth);
+    }
+
+    /// <summary>Restore the full geometry from the captures the compact flip kept.</summary>
+    private void ExitCompactWorkspace()
+    {
+        IsCompactWorkspace = false;
+        IsAiDrawerOpen = false;
+        _compactGeometryApplied = false;
+
+        // The assistant returns to its persisted visibility geometry (the
+        // drawer only ever owned the compact display).
+        if (_aiColumnShown)
+        {
+            ShowAiColumn();
+        }
+        else
+        {
+            HideAiColumn();
+        }
+
+        if (_bookColumnShown)
+        {
+            var book = ClampStoredWidth(
+                _bookWidthBeforeCompact.Value,
+                UiSettingsKeys.MinBookPanelWidth,
+                UiSettingsKeys.DefaultBookPanelWidth);
+            _bookWidthAtDetach = new GridLength(book);
+            _appliedBookDisplayWidth = new GridLength(book);
+            BookColumnMinWidth = UiSettingsKeys.MinBookPanelWidth;
+            BookColumnWidth = new GridLength(book);
+        }
+
+        _persistedWatchlistWidth = ClampStoredWidth(
+            _watchlistWidthBeforeCompact.Value,
+            UiSettingsKeys.MinWatchlistPanelWidth,
+            UiSettingsKeys.DefaultWatchlistPanelWidth);
+        WatchlistColumnWidth = new GridLength(_persistedWatchlistWidth);
+
+        TapeColumnMinWidth = UiSettingsKeys.MinTapePanelWidth;
+        TapeColumnWidth = new GridLength(_persistedTapeWidth);
+
+        _compactGeometryApplied = false;
+        _logger.LogInformation(
+            "Workspace restored the full geometry at {Width:F0}px (book {Book:F0}px, watchlist {Watchlist:F0}px)",
+            _workspaceWidth,
+            _bookWidthBeforeCompact.Value,
+            _watchlistWidthBeforeCompact.Value);
+    }
+
+    /// <summary>
+    /// Apply the compact assistant geometry: a visible assistant rides the
+    /// drawer width while open and collapses while closed; a hidden one
+    /// stays collapsed (the persisted visibility keeps its own truth).
+    /// </summary>
+    private void ApplyCompactAiGeometry()
+    {
+        if (!_aiColumnShown)
+        {
+            return;
+        }
+
+        var width = IsAiDrawerOpen ? CompactAiDrawerWidth : 0;
+        _appliedAiDisplayWidth = new GridLength(width);
+        AiColumnMinWidth = 0;
+        AiSplitterColumnWidth = IsAiDrawerOpen ? SplitterTrack : Collapsed;
+        AiColumnWidth = new GridLength(width);
+    }
+
+    /// <summary>Refresh the book/tape handle's visibility from its two inputs (the tape stands and the book is inline).</summary>
+    private void UpdateBookTapeHandleVisibility() =>
+        IsBookTapeHandleVisible = IsTapeColumnVisible && !IsBookDetached;
 
     #endregion
 

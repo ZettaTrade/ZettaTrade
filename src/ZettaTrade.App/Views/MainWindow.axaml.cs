@@ -96,6 +96,33 @@ public partial class MainWindow : ReactiveWindow<MainViewModel>
         _slotPanelsWiring = ChartGrid.SlotPanelsAdded.Subscribe(
             WireChartPanelRoutes,
             ex => Log.Error(ex, "The chart slot panel stream failed"));
+
+        // The responsive workspace (T-268): the layout ViewModel tracks the
+        // window width and folds the geometry below its breakpoint. The
+        // opened leg carries the first width (a restore-sized window may not
+        // raise a size change before the first frame).
+        SizeChanged += OnWorkspaceSizeChanged;
+        Opened += OnWorkspaceOpened;
+    }
+
+    /// <summary>
+    /// Feed the window width to the responsive workspace layout (T-268).
+    /// </summary>
+    private void OnWorkspaceSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (DataContext is MainViewModel main && e.NewSize.Width > 0)
+        {
+            main.Layout.WorkspaceWidth = e.NewSize.Width;
+        }
+    }
+
+    /// <summary>Seed the workspace width on the first open (T-268).</summary>
+    private void OnWorkspaceOpened(object? sender, EventArgs e)
+    {
+        if (DataContext is MainViewModel main && Bounds.Width > 0)
+        {
+            main.Layout.WorkspaceWidth = Bounds.Width;
+        }
     }
 
     /// <summary>

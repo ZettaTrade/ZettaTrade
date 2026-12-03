@@ -139,7 +139,7 @@ public sealed class SignalRailViewModelTests
 
         for (var hour = 0; hour < SignalRailViewModel.MaxRows + 4; hour++)
         {
-            signals.OnNext(Long("demo", hour));
+            signals.OnNext(Long($"s{hour}", hour));
             if (hour % 4 == 3)
             {
                 await SettleAsync(TimeSpan.FromMilliseconds(350));
@@ -168,7 +168,7 @@ public sealed class SignalRailViewModelTests
         // (the T-177 scroll probe caught the unbounded-burst gap).
         for (var hour = 0; hour < SignalRailViewModel.MaxRows + 2; hour++)
         {
-            signals.OnNext(Long("demo", hour));
+            signals.OnNext(Long($"s{hour}", hour));
         }
 
         await SettleAsync();
@@ -266,6 +266,101 @@ public sealed class SignalRailViewModelTests
 
     // The rail height facts (T-177): the height is persisted state riding
     // the workspace-geometry pipeline shape (T-038), row-wise.
+
+    /// <summary>
+    /// The expanded list carries one line per strategy (T-268): an older
+    /// reading never repeats beneath its strategy's newest one.
+    /// </summary>
+    [Fact]
+    public async Task TheVisibleRows_KeepOnlyTheLatestReadingPerStrategy()
+    {
+        var (rail, signals, _) = Build();
+
+        signals.OnNext(Long("demo", 0));
+        signals.OnNext(Long("demo", 1));
+        await SettleAsync();
+        await AvaloniaDispatcherPump.DrainAsync();
+
+        rail.Rows.Should().ContainSingle("one line per strategy");
+        rail.Rows[0].Source.Candle.Time.Should().Be(Base.AddHours(1), "the newest reading owns the line");
+        rail.ReadingCount.Should().Be(1);
+        rail.HeaderText.Should().Be("[Signal.Rail.Title] · 1");
+    }
+
+    /// <summary>
+    /// A strategy's latest flat reading drops its line and the summary count
+    /// follows — the collapsed header never counts a stance that no longer
+    /// stands.
+    /// </summary>
+    [Fact]
+    public async Task AFlatLatestReading_DropsTheStrategyLine_AndTheSummaryCount()
+    {
+        var (rail, signals, _) = Build();
+
+        signals.OnNext(Long("demo", 0));
+        await SettleAsync();
+        await AvaloniaDispatcherPump.DrainAsync();
+        rail.ReadingCount.Should().Be(1);
+
+        signals.OnNext(Signal("demo", 1, StrategyStance.Flat));
+        await SettleAsync();
+        await AvaloniaDispatcherPump.DrainAsync();
+
+        rail.Rows.Should().BeEmpty("the latest reading for demo is flat — not a stance");
+        rail.ReadingCount.Should().Be(0);
+        rail.IsEmpty.Should().BeTrue();
+        rail.HeaderText.Should().Be("[Signal.Rail.Title] · 0");
+    }
+
+    /// <summary>
+    /// The shipped default is the one-row summary (T-268): a session with no
+    /// stored expansion collapses to the header, the splitter track folds
+    /// away and the stored expanded height waits for the expand press.
+    /// </summary>
+    [Fact]
+    public async Task InitializeAsync_UnsetExpansion_StartsCollapsedToTheSummaryRow()
+    {
+        var kit = await CreateHeightKitAsync(storedHeight: 300, expanded: false);
+
+        kit.Rail.IsExpanded.Should().BeFalse();
+        CarriesPixelHeight(kit.Rail.RailHeight, UiSettingsKeys.CollapsedSignalRailHeight);
+        kit.Rail.CurrentMinRailHeight.Should().Be(UiSettingsKeys.CollapsedSignalRailHeight);
+        kit.Rail.CurrentMaxRailHeight.Should().Be(UiSettingsKeys.CollapsedSignalRailHeight);
+        kit.Rail.SplitterTrackHeight.Value.Should().Be(0, "no dead grab band above the summary");
+        kit.Rail.ExpandGlyph.Should().Be("\u25b8");
+    }
+
+    /// <summary>
+    /// The header press opens the stored height and persists the choice;
+    /// the next press folds back to the summary and persists that too.
+    /// </summary>
+    [Fact]
+    public async Task TogglingTheRail_OpensTheStoredHeight_AndPersistsTheChoice()
+    {
+        var kit = await CreateHeightKitAsync(storedHeight: 300, expanded: false);
+
+        await kit.Rail.ToggleExpandedCommand.Execute(RxVoid.Default);
+
+        kit.Rail.IsExpanded.Should().BeTrue();
+        CarriesPixelHeight(kit.Rail.RailHeight, 300);
+        kit.Rail.SplitterTrackHeight.Value.Should().Be(8);
+        kit.Rail.ExpandGlyph.Should().Be("\u25be");
+        await Task.Delay(150);
+        await kit.Settings.Received(1).SetAsync(
+            UiSettingsKeys.Section,
+            UiSettingsKeys.SignalRailExpanded,
+            true);
+
+        await kit.Rail.ToggleExpandedCommand.Execute(RxVoid.Default);
+
+        kit.Rail.IsExpanded.Should().BeFalse();
+        CarriesPixelHeight(kit.Rail.RailHeight, UiSettingsKeys.CollapsedSignalRailHeight);
+        await Task.Delay(150);
+        await kit.Settings.Received(1).SetAsync(
+            UiSettingsKeys.Section,
+            UiSettingsKeys.SignalRailExpanded,
+            false);
+    }
 
     /// <summary>
     /// The walk with the third-party default read keeps the layout every
@@ -472,7 +567,8 @@ public sealed class SignalRailViewModelTests
     /// where the startup walk leaves it — constructed and initialized.
     /// </summary>
     private static async Task<HeightKit> CreateHeightKitAsync(
-        double storedHeight = UiSettingsKeys.DefaultSignalRailHeight)
+        double storedHeight = UiSettingsKeys.DefaultSignalRailHeight,
+        bool expanded = true)
     {
         var settings = Substitute.For<ISettingsService>();
         settings.GetAsync<double>(
@@ -480,6 +576,11 @@ public sealed class SignalRailViewModelTests
                 Arg.Is<string>(key => key == UiSettingsKeys.SignalRailHeight),
                 Arg.Any<double>())
             .Returns(storedHeight);
+        settings.GetAsync<bool>(
+                Arg.Any<string>(),
+                Arg.Is<string>(key => key == UiSettingsKeys.SignalRailExpanded),
+                Arg.Any<bool>())
+            .Returns(expanded);
         var changes = new Subject<SettingsChange>();
         settings.Changes.Returns(changes);
 

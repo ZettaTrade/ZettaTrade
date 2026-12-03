@@ -9,10 +9,12 @@
     <!-- The order book panel (T-103): the exact content the main window's
          book column carried, extracted one-for-one so the SAME control
          instance hosts in the main window's book column or in the detached
-         book window (the detach moves the control, never a copy). The two
-         captions ride the kit's panel-header scaffold (T-160): the padding
-         grammar and the title treatment live in the kit. -->
-    <Grid RowDefinitions="Auto,*,Auto,*">
+         book window (the detach moves the control, never a copy). The
+         header rides the kit's panel-header scaffold (T-160) and keeps the
+         T-246 imbalance chip. T-268 folds the cumulative depth chart into a
+         tab beside the ladder: the ladder no longer shares its height with
+         a second always-on chart. -->
+    <Grid RowDefinitions="Auto,*">
         <DockPanel Grid.Row="0" Classes="panel-header">
             <!-- T-246: the imbalance chip — the window's bid/ask lean,
                  right-docked into the scaffold (the bare title stays the
@@ -24,13 +26,24 @@
                        ToolTip.Tip="{loc:Localized OrderBook.ImbalanceTip}" />
             <TextBlock Text="{loc:Localized OrderBook.Title}" />
         </DockPanel>
-        <charting:OrderBookWidget x:Name="BookWidget" Grid.Row="1" Book="{Binding Book}" />
-        <!-- Depth chart: the cumulative shape of the same
-             served snapshot the ladder binds (no new
-             transport; the two panels resolve one depth). -->
-        <DockPanel Grid.Row="2" Classes="panel-header">
-            <TextBlock Text="{loc:Localized OrderBook.DepthTitle}" />
-        </DockPanel>
-        <charting:DepthChartWidget x:Name="DepthWidget" Grid.Row="3" Book="{Binding Book}" />
+        <TabControl Grid.Row="1">
+            <TabItem>
+                <TabItem.Header>
+                    <TextBlock Classes="panel-title"
+                               Text="{loc:Localized OrderBook.LadderTab}" />
+                </TabItem.Header>
+                <charting:OrderBookWidget x:Name="BookWidget" Book="{Binding Book}" />
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <TextBlock Classes="panel-title"
+                               Text="{loc:Localized OrderBook.DepthTab}" />
+                </TabItem.Header>
+                <!-- Depth chart: the cumulative shape of the same
+                     served snapshot the ladder binds (no new
+                     transport; the two surfaces resolve one depth). -->
+                <charting:DepthChartWidget x:Name="DepthWidget" Book="{Binding Book}" />
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

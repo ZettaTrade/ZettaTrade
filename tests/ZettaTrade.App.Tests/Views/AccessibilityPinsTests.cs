@@ -24,6 +24,9 @@ public sealed class AccessibilityPinsTests
     private static string MainWindowXaml =>
         File.ReadAllText(Path.Combine(RepoRoot, "src", "ZettaTrade.App", "Views", "MainWindow.axaml"));
 
+    private static string SettingsXaml =>
+        File.ReadAllText(Path.Combine(RepoRoot, "src", "ZettaTrade.App", "Views", "SettingsWindow.axaml"));
+
     private static string AssistantPanelXaml =>
         File.ReadAllText(Path.Combine(RepoRoot, "src", "ZettaTrade.App", "Views", "Panels", "AssistantPanelView.axaml"));
 
@@ -70,19 +73,32 @@ public sealed class AccessibilityPinsTests
     [Fact]
     public void TheWatchlistIconControls_CarryTheirNames()
     {
-        // The watchlist's icon-only controls (T-196): every toolbar button
-        // carries its caption as the automation name — the icon-only
-        // controls' names never ride their tooltips.
+        // The watchlist's list-management toolbar (T-196, moved to the
+        // settings workspace in T-268): every icon-only control carries its
+        // caption as the automation name — the icon-only controls' names
+        // never ride their tooltips.
         foreach (var key in new[]
                  {
                      "Watch.NewList", "Watch.RenameList", "Watch.DeleteList",
                      "Watch.ListEditor.Confirm", "Watch.ListEditor.Cancel",
-                     "Watch.AddSymbol", "Watch.MoveRowUp", "Watch.MoveRowDown", "Watch.RemoveRow",
                  })
         {
-            MainWindowXaml.Should().Contain(
+            SettingsXaml.Should().Contain(
                 $"AutomationProperties.Name=\"{{loc:Localized {key}}}\"",
                 "'{0}' names an icon-only watchlist control", key);
+        }
+
+        // The row actions stay on the main window's watchlist surface; the
+        // reorder/remove pair now rides the row overflow menu (T-268), so
+        // their menu headers carry the captions.
+        MainWindowXaml.Should().Contain(
+            "AutomationProperties.Name=\"{loc:Localized Watch.AddSymbol}\"",
+            "'Watch.AddSymbol' names the icon-only add control");
+        foreach (var key in new[] { "Watch.MoveRowUp", "Watch.MoveRowDown", "Watch.RemoveRow" })
+        {
+            MainWindowXaml.Should().Contain(
+                $"Header=\"{{loc:Localized {key}}}\"",
+                "'{0}' names its menu item through the header", key);
         }
     }
 

@@ -615,6 +615,50 @@ public sealed class ChartViewModelTests
     /// </summary>
     static ChartViewModelTests() => AvaloniaDispatcherPump.EnsureInstalled();
 
+    /// <summary>
+    /// The compact header's overlay summary (T-268): the count follows the
+    /// five toggles and the session-minutes field appears only while a
+    /// session analytics overlay stands on.
+    /// </summary>
+    [Fact]
+    public async Task TheCompactHeader_SummarizesTheStandingOverlays()
+    {
+        var chart = CreateChart(CreateService(new FakeMarketData(), new FakeMarketData(id: "fake2", name: "Fake2")));
+
+        chart.ActiveOverlayCount.Should().Be(1, "the shipped quiet default keeps VWAP alone");
+        chart.ShowSessionMinutesField.Should().BeFalse("the knob never floats without its family");
+
+        await chart.ToggleVolumeProfileCommand.Execute(RxVoid.Default);
+        await chart.ToggleSessionOpensCommand.Execute(RxVoid.Default);
+
+        chart.ActiveOverlayCount.Should().Be(3);
+        chart.ShowSessionMinutesField.Should().BeTrue();
+
+        await chart.ToggleVwapCommand.Execute(RxVoid.Default);
+
+        chart.ActiveOverlayCount.Should().Be(2, "turning VWAP off drops its count");
+    }
+
+    /// <summary>
+    /// The compact header's symbol chip (T-268): the workspace symbol or the
+    /// honest placeholder, and the price read starts empty until a tick
+    /// lands.
+    /// </summary>
+    [Fact]
+    public void TheCompactHeader_SymbolChipAndPriceStartEmpty()
+    {
+        var chart = CreateChart(CreateService(new FakeMarketData(), new FakeMarketData(id: "fake2", name: "Fake2")));
+
+        chart.SymbolChipText.Should().Be("\u2014", "no symbol stands at construction");
+        chart.LastPriceText.Should().Be("\u2014", "no tick landed yet");
+        chart.HasLastPrice.Should().BeFalse();
+        chart.Change24hText.Should().BeEmpty();
+
+        chart.SelectedSymbol = Symbol.Parse("BTC/USDT");
+
+        chart.SymbolChipText.Should().Be("BTC/USDT");
+    }
+
     [Fact]
     public void Ctor_StartsTheSymbolsLoadWithoutActivation()
     {
@@ -2803,7 +2847,7 @@ public sealed class ChartViewModelTests
         var chart = CreateChart(CreateService(new FakeMarketData(), new FakeMarketData(id: "fake2", name: "Fake2")), settings);
 
         chart.ShowVwap.Should().BeTrue("the default overlay stands until the walk applies the stored choice");
-        chart.ShowVolumeProfile.Should().BeTrue();
+        chart.ShowVolumeProfile.Should().BeFalse("the quiet default keeps the profile off until the walk applies the stored choice");
 
         await chart.InitializeAsync();
 
@@ -2884,8 +2928,8 @@ public sealed class ChartViewModelTests
 
         await chart.ToggleVolumeProfileCommand.Execute(RxVoid.Default);
 
-        chart.ShowVolumeProfile.Should().BeFalse("the toggle flips the standing enabled choice");
-        await settings.Received().SetAsync(UiSettingsKeys.Section, UiSettingsKeys.ChartShowVolumeProfile, false);
+        chart.ShowVolumeProfile.Should().BeTrue("the quiet default starts off; the toggle turns the profile on");
+        await settings.Received().SetAsync(UiSettingsKeys.Section, UiSettingsKeys.ChartShowVolumeProfile, true);
     }
 
     /// <summary>

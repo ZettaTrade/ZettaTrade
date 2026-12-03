@@ -1115,6 +1115,7 @@ public sealed class ChartViewModel : ReactiveObject, IAsyncInitializable
             this.RaisePropertyChanged(nameof(IsZoneToolActive));
             this.RaisePropertyChanged(nameof(IsTextToolActive));
             this.RaisePropertyChanged(nameof(IsMeasureToolActive));
+            this.RaisePropertyChanged(nameof(IsAnyDrawingToolActive));
         }
     }
 
@@ -1184,6 +1185,73 @@ public sealed class ChartViewModel : ReactiveObject, IAsyncInitializable
 
     /// <summary>The toolbar action: asks the view for the compare symbol (T-124), via the palette's compare-mode ride (T-095).</summary>
     public ReactiveCommand<RxVoid, RxVoid> CompareCommand { get; }
+
+    #region Compact Header State (T-268)
+
+    /// <summary>The unknown-value placeholder the header prints while no tick landed.</summary>
+    internal const string HeaderPlaceholder = "\u2014";
+
+    private decimal? _lastPrice;
+    private decimal _priceChange24hPercent;
+
+    /// <summary>
+    /// The workspace last price the compact header prints (T-268): the
+    /// active adapter's ticker for the selected symbol, cleared when the
+    /// selection moves (the old pair's price never stands beside a new
+    /// symbol). Empty until the first tick.
+    /// </summary>
+    public string LastPriceText => _lastPrice is { } price
+        ? price.ToString("0.00########", CultureInfo.InvariantCulture)
+        : HeaderPlaceholder;
+
+    /// <summary>The signed 24h change beside the last price (empty until a tick).</summary>
+    public string Change24hText => _lastPrice is null
+        ? string.Empty
+        : $"{(_priceChange24hPercent >= 0 ? "+" : string.Empty)}{_priceChange24hPercent.ToString("0.00", CultureInfo.InvariantCulture)}%";
+
+    /// <summary>Whether the 24h change is positive (the up tint).</summary>
+    public bool IsChangeUp => _lastPrice is not null && _priceChange24hPercent > 0;
+
+    /// <summary>Whether the 24h change is negative (the down tint).</summary>
+    public bool IsChangeDown => _lastPrice is not null && _priceChange24hPercent < 0;
+
+    /// <summary>Whether a price tick landed for the standing symbol.</summary>
+    public bool HasLastPrice => _lastPrice is not null;
+
+    /// <summary>The symbol chip's caption (the workspace symbol, or the placeholder).</summary>
+    public string SymbolChipText => SelectedSymbol?.Normalized ?? HeaderPlaceholder;
+
+    /// <summary>Whether the symbol chip carries the favorites star.</summary>
+    public bool SymbolChipFavorite => SelectedSymbolRow?.IsFavorite ?? false;
+
+    /// <summary>
+    /// How many chart overlays stand on (T-268): VWAP, the volume profile
+    /// and the three session analytics toggles. The compact header's
+    /// <c>Overlays · N</c> summary.
+    /// </summary>
+    public int ActiveOverlayCount =>
+        (ShowVwap ? 1 : 0) +
+        (ShowVolumeProfile ? 1 : 0) +
+        (ShowSessionOpens ? 1 : 0) +
+        (ShowSessionRange ? 1 : 0) +
+        (ShowSessionShading ? 1 : 0);
+
+    /// <summary>The localized overlay summary the compact header prints.</summary>
+    public string OverlaySummaryText =>
+        _localization.GetString("Chart.Overlays.Summary", ActiveOverlayCount);
+
+    /// <summary>
+    /// Whether the opening-range minutes field belongs on the surface
+    /// (T-268): only while at least one session analytics overlay stands
+    /// on, so the knob never floats without its family.
+    /// </summary>
+    public bool ShowSessionMinutesField =>
+        ShowSessionOpens || ShowSessionRange || ShowSessionShading;
+
+    /// <summary>Whether any drawing tool is armed (the compact tools button's on-state).</summary>
+    public bool IsAnyDrawingToolActive => ActiveDrawingTool != ChartDrawingTool.None;
+
+    #endregion Compact Header State (T-268)
 
     /// <summary>
     /// Asks the view to surface the global symbol palette in compare mode
@@ -2849,6 +2917,85 @@ public sealed class ChartViewModel : ReactiveObject, IAsyncInitializable
             .Subscribe(
                 symbol => MainSeriesLabel = symbol?.Normalized ?? string.Empty,
                 ex => _logger.LogError(ex, "The chart main series label stream stopped unexpectedly"));
+
+        // The compact header (T-268): the symbol chip follows the selection,
+        // the overlay summary follows its five toggles, and the last price
+        // rides the active adapter's ticker for the standing symbol. A
+        // selection move clears the old pair's price before the new stream
+        // answers (no foreign quote beside the new symbol).
+        this.WhenAnyValue(x => x.SelectedSymbol)
+            .Subscribe(
+                _ =>
+                {
+                    ClearLastPrice();
+                    this.RaisePropertyChanged(nameof(SymbolChipText));
+                    this.RaisePropertyChanged(nameof(SymbolChipFavorite));
+                },
+                ex => _logger.LogError(ex, "The chart header symbol stream stopped unexpectedly"));
+
+        this.WhenAnyValue(x => x.SelectedSymbolRow)
+            .Subscribe(
+                _ => this.RaisePropertyChanged(nameof(SymbolChipFavorite)),
+                ex => _logger.LogError(ex, "The chart header favorite stream stopped unexpectedly"));
+
+        this.WhenAnyValue(
+                x => x.ShowVwap,
+                x => x.ShowVolumeProfile,
+                x => x.ShowSessionOpens,
+                x => x.ShowSessionRange,
+                x => x.ShowSessionShading)
+            .Subscribe(
+                _ =>
+                {
+                    this.RaisePropertyChanged(nameof(ActiveOverlayCount));
+                    this.RaisePropertyChanged(nameof(OverlaySummaryText));
+                    this.RaisePropertyChanged(nameof(ShowSessionMinutesField));
+                },
+                ex => _logger.LogError(ex, "The chart header overlay stream stopped unexpectedly"));
+
+        this.WhenAnyValue(x => x.SelectedSymbol)
+            .DistinctUntilChanged()
+            .Select(symbol => symbol is null
+                ? Observable.Empty<Ticker>()
+                : activeExchanges.SubscribeTicker(symbol) ?? Observable.Empty<Ticker>())
+            .Switch()
+            .ObserveOnUiThread()
+            .Subscribe(
+                ApplyTicker,
+                ex => _logger.LogError(ex, "The chart header ticker stream stopped unexpectedly"));
+    }
+
+    /// <summary>
+    /// Land one ticker tick on the compact header (T-268): the last price
+    /// and its 24h change, both re-raised for the bindings.
+    /// </summary>
+    private void ApplyTicker(Ticker ticker)
+    {
+        _lastPrice = ticker.LastPrice;
+        _priceChange24hPercent = ticker.PriceChange24hPercent;
+        RaiseLastPriceProperties();
+    }
+
+    /// <summary>Clear the header's quote when the selection moves.</summary>
+    private void ClearLastPrice()
+    {
+        if (_lastPrice is null)
+        {
+            return;
+        }
+
+        _lastPrice = null;
+        RaiseLastPriceProperties();
+    }
+
+    /// <summary>Re-raise the last-price projection the header binds.</summary>
+    private void RaiseLastPriceProperties()
+    {
+        this.RaisePropertyChanged(nameof(LastPriceText));
+        this.RaisePropertyChanged(nameof(Change24hText));
+        this.RaisePropertyChanged(nameof(IsChangeUp));
+        this.RaisePropertyChanged(nameof(IsChangeDown));
+        this.RaisePropertyChanged(nameof(HasLastPrice));
     }
 
     #endregion

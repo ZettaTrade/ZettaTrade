@@ -192,6 +192,13 @@ public sealed class SettingsViewModel : ReactiveObject
     }
 
     /// <summary>
+    /// The watchlist panel's ViewModel (T-268): the Workspace tab hosts the
+    /// list management (new/rename/delete) the panel's toolbar carried
+    /// before the declutter. Null on the designer's bare construction.
+    /// </summary>
+    public WatchlistViewModel? Watchlist { get; }
+
+    /// <summary>
     /// Whether the SMA overlay row is enabled. A selection - like every other
     /// one here - applies only on the explicit Save: the checkbox is the
     /// selection, the persisted row is the applied state.
@@ -1496,7 +1503,8 @@ public sealed class SettingsViewModel : ReactiveObject
         SettingsPortService? settingsPort = null,
         IConfirmationService? confirmations = null,
         ProfileBackupService? profileBackup = null,
-        ISecretStore? secrets = null)
+        ISecretStore? secrets = null,
+        WatchlistViewModel? watchlist = null)
     {
         _settings = settings;
         _themeManager = themeManager;
@@ -1512,6 +1520,7 @@ public sealed class SettingsViewModel : ReactiveObject
         _confirmations = confirmations;
         _profileBackup = profileBackup;
         _secrets = secrets;
+        Watchlist = watchlist;
 
         // The exchange-credentials rows (T-227): one per secret-key pair the
         // adapters read, the venue captions carrying the adapters' own proper

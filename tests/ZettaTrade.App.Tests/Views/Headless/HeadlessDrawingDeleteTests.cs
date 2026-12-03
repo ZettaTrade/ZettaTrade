@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using FluentAssertions;
 using Xunit;
@@ -18,14 +19,14 @@ using ZettaTrade.Core.ValueObjects;
 using ZettaTrade.UI.Charting;
 
 /// <summary>
-/// The headless delete-affordance facts (T-178): the REAL main window's
-/// chart header carries the visible delete button and its gate is honest
-/// — disabled while nothing stands selected, armed the moment a drawing
-/// is, a real pointer press removes the selected drawing through the
-/// same route the chart's Delete key names (both ride
-/// <c>ChartViewModel.DeleteDrawingAsync</c> — the layer saves and the
-/// selection clears), and the affordance stands down again with the
-/// cleared selection. Every ViewModel route rides the serialized
+/// The headless delete-affordance facts (T-178, re-homed into the tools
+/// flyout by T-268): the REAL main window's drawing-tools flyout carries
+/// the delete item and its gate is honest — disabled while nothing stands
+/// selected, armed the moment a drawing is, invoking the item removes the
+/// selected drawing through the same route the chart's Delete key names
+/// (both ride <c>ChartViewModel.DeleteDrawingAsync</c> — the layer saves
+/// and the selection clears), and the affordance stands down again with
+/// the cleared selection. Every ViewModel route rides the serialized
 /// dispatcher (the production routes do — the control's event mirrors
 /// hand the routes to the window's subscriptions on the UI thread), so
 /// the window's live bindings never see an off-thread property change.
@@ -49,25 +50,25 @@ public sealed class HeadlessDrawingDeleteTests
         var window = await world.ShowWindowAsync();
         try
         {
-            var button = await HeadlessWorld.OnUi(() =>
-                HeadlessWorld.FindDescendant<Button>(window, "DeleteDrawingButton"));
-            button.Should().NotBeNull("the affordance rides the chart header's tool strip");
+            var item = await OpenDeleteItemAsync(window);
+            var itemCommand = await HeadlessWorld.OnUi(() => item.Command);
 
-            // The gate without a selection: the command's own stream is the
-            // honest read — the button's enabled state rides it through the
-            // command binding.
+            // The gate without a selection: the item carries the same
+            // command the key route names, and the command's own stream is
+            // the honest read. (A headless window has no popup layer, so the
+            // item's enabled mirror is not materialized; the binding target
+            // is what the fact pins.)
+            itemCommand.Should().BeSameAs(
+                world.Main.Chart.DeleteSelectedDrawingCommand,
+                "the delete item rides the ViewModel's removal command");
             (await world.Main.Chart.DeleteSelectedDrawingCommand.CanExecute.FirstAsync())
                 .Should().BeFalse("nothing stands selected — the affordance stays down");
-            await HeadlessWorld.OnUi(() =>
-                button!.IsEffectivelyEnabled.Should().BeFalse("the command binding mirrors the closed gate"));
 
             var drawing = await ASelectedDrawingAsync(world);
             drawing.Should().NotBeNull("the committed drawing is the selection the gate reads");
 
             (await world.Main.Chart.DeleteSelectedDrawingCommand.CanExecute.FirstAsync())
                 .Should().BeTrue("a drawing now stands selected — the affordance arms");
-            await HeadlessWorld.OnUi(() =>
-                button!.IsEffectivelyEnabled.Should().BeTrue("the command binding mirrors the open gate"));
         }
         finally
         {
@@ -76,27 +77,21 @@ public sealed class HeadlessDrawingDeleteTests
     }
 
     [Fact]
-    public async Task PressingTheAffordance_RemovesTheSelectedDrawing_AndStandsDown()
+    public async Task InvokingTheAffordance_RemovesTheSelectedDrawing_AndStandsDown()
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
         try
         {
-            var button = await HeadlessWorld.OnUi(() =>
-                HeadlessWorld.FindDescendant<Button>(window, "DeleteDrawingButton"));
-            button.Should().NotBeNull("the affordance rides the chart header's tool strip");
+            var item = await OpenDeleteItemAsync(window);
 
             var drawing = await ASelectedDrawingAsync(world);
             drawing.Should().NotBeNull("the committed drawing is the selection the press removes");
 
-            // The real press: pointer down and up over the button's center
-            // — the same input path a user's mouse feeds.
+            // The item's own click route — the same route a pointer release
+            // feeds the menu item.
             await HeadlessWorld.OnUi(() =>
-            {
-                var origin = CenterOf(window, button!);
-                window.MouseDown(origin, MouseButton.Left);
-                window.MouseUp(origin, MouseButton.Left);
-            });
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)));
             await AvaloniaDispatcherPump.DrainAsync();
 
             world.Main.Chart.Drawings.Should().BeEmpty(
@@ -153,6 +148,28 @@ public sealed class HeadlessDrawingDeleteTests
         {
             await HeadlessWorld.CloseAndSettleAsync(window);
         }
+    }
+
+    /// <summary>
+    /// Reach the drawing-tools flyout's delete item (T-268): the item lives
+    /// inside the flyout now. The headless window has no popup layer, so the
+    /// fact reads the flyout's own item collection and gives the item the
+    /// tools button's data context — the same binding root the presenter
+    /// hands it when the flyout opens on screen.
+    /// </summary>
+    private static async Task<MenuItem> OpenDeleteItemAsync(Window window)
+    {
+        var item = await HeadlessWorld.OnUi(() =>
+        {
+            var tools = HeadlessWorld.FindDescendant<Button>(window, "DrawingToolsButton")!;
+            var flyout = (MenuFlyout)tools.Flyout!;
+            var deleteItem = flyout.Items.OfType<MenuItem>()
+                .Single(candidate => candidate.Name == "DeleteDrawingMenuItem");
+            deleteItem.DataContext = tools.DataContext;
+            return deleteItem;
+        });
+        await AvaloniaDispatcherPump.DrainAsync();
+        return item;
     }
 
     /// <summary>
@@ -223,8 +240,4 @@ public sealed class HeadlessDrawingDeleteTests
 
         return await done.Task;
     }
-
-    private static Point CenterOf(Window window, Control control) =>
-        control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
-            ?? throw new Xunit.Sdk.XunitException("the affordance lays out inside the window");
 }

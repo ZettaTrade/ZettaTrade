@@ -9,6 +9,20 @@ public static class UiSettingsKeys
     /// <summary>Settings section holding user interface preferences.</summary>
     public const string Section = "UI";
 
+    /// <summary>
+    /// Settings key of the applied UI-defaults revision (T-268): the
+    /// one-time migrations that flip a shipped default write the revision
+    /// they applied, so a stored explicit choice is never overwritten on a
+    /// later launch.
+    /// </summary>
+    public const string UiDefaultsRevision = "UiDefaultsRevision";
+
+    /// <summary>
+    /// The UI-defaults revision this build ships (T-268): 1 introduced the
+    /// quiet chart-overlay defaults (only VWAP on).
+    /// </summary>
+    public const int CurrentUiDefaultsRevision = 1;
+
     /// <summary>Settings key of the selected theme.</summary>
     public const string Theme = "Theme";
 
@@ -164,11 +178,25 @@ public static class UiSettingsKeys
     public const string SignalRailHeight = "SignalRailHeight";
 
     /// <summary>
+    /// Settings key of the signal rail's expanded state (T-268): false — the
+    /// shipped default — keeps the rail to its one-row <c>Signals · N</c>
+    /// summary; true restores the reading list at the persisted height.
+    /// </summary>
+    public const string SignalRailExpanded = "SignalRailExpanded";
+
+    /// <summary>
     /// The signal rail height applied until a stored height is loaded: the
     /// 172 px cap the rail rode before the splitter existed (the T-112
     /// layout every session saw).
     /// </summary>
     public const double DefaultSignalRailHeight = 172;
+
+    /// <summary>
+    /// The collapsed rail's height (logical pixels, T-268): the single
+    /// <c>Signals · N</c> summary row. The splitter hides and the rail row's
+    /// clamps drop to this band while collapsed.
+    /// </summary>
+    public const double CollapsedSignalRailHeight = 36;
 
     /// <summary>
     /// Usable-minimum clamp of the signal rail height (logical pixels):
@@ -231,9 +259,10 @@ public static class UiSettingsKeys
 
     /// <summary>
     /// The volume-profile visibility applied until a stored setting is
-    /// loaded: shown, per the T-092 default-indicator precedent.
+    /// loaded: off (T-268 - the quiet default; the one-time migration keeps
+    /// an explicit choice).
     /// </summary>
-    public const bool DefaultChartShowVolumeProfile = true;
+    public const bool DefaultChartShowVolumeProfile = false;
 
     /// <summary>
     /// Settings key of the persisted daily/weekly open-lines visibility
@@ -244,10 +273,10 @@ public static class UiSettingsKeys
 
     /// <summary>
     /// The session open-lines visibility applied until a stored setting is
-    /// loaded: shown, per the T-092 default-indicator precedent — the task
-    /// ships the family visible and the toggles personalize it.
+    /// loaded: off (T-268 - the quiet default; the one-time migration keeps
+    /// an explicit choice).
     /// </summary>
-    public const bool DefaultChartShowSessionOpens = true;
+    public const bool DefaultChartShowSessionOpens = false;
 
     /// <summary>
     /// Settings key of the persisted opening-range band visibility (T-247):
@@ -257,9 +286,10 @@ public static class UiSettingsKeys
 
     /// <summary>
     /// The opening-range band visibility applied until a stored setting is
-    /// loaded: shown, per the T-092 default-indicator precedent.
+    /// loaded: off (T-268 - the quiet default; the one-time migration keeps
+    /// an explicit choice).
     /// </summary>
-    public const bool DefaultChartShowSessionRange = true;
+    public const bool DefaultChartShowSessionRange = false;
 
     /// <summary>
     /// Settings key of the persisted session-shading visibility (T-247):
@@ -269,9 +299,10 @@ public static class UiSettingsKeys
 
     /// <summary>
     /// The session-shading visibility applied until a stored setting is
-    /// loaded: shown, per the T-092 default-indicator precedent.
+    /// loaded: off (T-268 - the quiet default; the one-time migration keeps
+    /// an explicit choice).
     /// </summary>
-    public const bool DefaultChartShowSessionShading = true;
+    public const bool DefaultChartShowSessionShading = false;
 
     /// <summary>
     /// Settings key of the persisted opening-range window (T-247): the

@@ -291,7 +291,8 @@ internal static class CompositionRoot
                 sp.GetRequiredService<SettingsPortService>(),
                 sp.GetRequiredService<IConfirmationService>(),
                 sp.GetRequiredService<ProfileBackupService>(),
-                sp.GetRequiredService<ISecretStore>()));
+                sp.GetRequiredService<ISecretStore>(),
+                sp.GetRequiredService<WatchlistViewModel>()));
         // The strategy-seam hosting (T-112): the composition owns the
         // series-load relay so the chart and the strategy service depend on
         // the relay, never on each other's construction (the cycle-free
@@ -317,6 +318,11 @@ internal static class CompositionRoot
                 sp.GetRequiredService<ILocalizationManager>(),
                 sp.GetRequiredService<ISettingsService>(),
                 sp.GetRequiredService<ILogger<SignalRailViewModel>>()));
+
+        // T-268: the quiet chart-overlay defaults' one-time migration. The
+        // walk's registration order is the guarantee it lands before the
+        // chart ViewModel below restores its overlay choices.
+        services.AddSingleton<ChartOverlayDefaultsMigration>();
 
         // The named chart templates' manager (T-202): IAsyncInitializable —
         // the startup walk restores the stored templates envelope and the

@@ -93,6 +93,29 @@ public sealed class HeadlessLayoutBoundsTests
     }
 
     [Fact]
+    public async Task TheCompactWorkspace_KeepsTheChartAtSixtyPercent_At1280()
+    {
+        var world = await MainWorld.CreateAsync();
+        var window = await ShowMainWindowAsync(world.Main, 1280);
+        try
+        {
+            await HeadlessWorld.OnUi(() =>
+            {
+                var chartHost = HeadlessWorld.FindDescendant<Border>(window, "ChartPanelHost")!;
+                var workspace = (Grid)chartHost.Parent!;
+                var share = chartHost.Bounds.Width / workspace.Bounds.Width;
+                share.Should().BeGreaterThanOrEqualTo(
+                    0.6,
+                    "the compact book/watchlist clamps keep the chart at least 60% of the workspace at 1280 (T-268)");
+            });
+        }
+        finally
+        {
+            await HeadlessWorld.CloseAndSettleAsync(window);
+        }
+    }
+
+    [Fact]
     public async Task TheSettingsWindow_KeepsThePinnedSaveCloseRow_InsideTheBounds_AtTheMinimumSize()
     {
         var world = await MainWorld.CreateAsync();

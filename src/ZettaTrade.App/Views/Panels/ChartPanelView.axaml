@@ -46,9 +46,35 @@
              class, so the generic hover/focus stay alive. -->
         <Style Selector="Button.overlay-toggle">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
         </Style>
         <Style Selector="Button.overlay-toggle.on">
             <Setter Property="Foreground" Value="{DynamicResource Highlight}" />
+        </Style>
+        <!-- The compact header's price read (T-268): the last price carries
+             the title ink and a semibold weight, the change tints by its own
+             sign. Both are scoped to the panel so the detached window keeps
+             the same read without the main window's styles. -->
+        <Style Selector="TextBlock.chart-last-price">
+            <Setter Property="FontSize" Value="{StaticResource SubtitleStrongFontSize}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.header-change">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style Selector="TextBlock.header-change.up">
+            <Setter Property="Foreground" Value="{DynamicResource CandleUp}" />
+        </Style>
+        <Style Selector="TextBlock.header-change.down">
+            <Setter Property="Foreground" Value="{DynamicResource CandleDown}" />
+        </Style>
+        <Style Selector="Button.symbol-chip">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="MaxWidth" Value="170" />
         </Style>
     </UserControl.Styles>
 
@@ -70,333 +96,258 @@
             <RowDefinition Height="*" />
             <!-- The rail's splitter track (T-177): the thin band the row
                  handle rides, between the chart's star row and the rail's
-                 persisted-height row. -->
-            <RowDefinition Height="8" />
+                 persisted-height row. The track collapses with the rail's
+                 collapsed state (T-268): no dead grab band above a one-row
+                 header. -->
+            <RowDefinition Height="{Binding SignalRail.SplitterTrackHeight}" />
             <RowDefinition Height="{Binding SignalRail.RailHeight, Mode=TwoWay}"
-                           MinHeight="{Binding SignalRail.MinRailHeight}"
-                           MaxHeight="{Binding SignalRail.MaxRailHeight}" />
+                           MinHeight="{Binding SignalRail.CurrentMinRailHeight}"
+                           MaxHeight="{Binding SignalRail.CurrentMaxRailHeight}" />
         </Grid.RowDefinitions>
-        <!-- Header: the symbol picker owns a stretch row; the controls
-             ride a finite wrap band BELOW it (T-145: the old one-line
-             16-column header's auto sum overflowed the panel width, and
-             the chart Border — the workspace grid's last child — painted
-             the spillover over the book, tape and watchlist panels; the
-             wrap band folds onto further lines when the column narrows;
-             the port rides the T-103 panel host, where the header lives
-             since the chart's ONE control instance moves cross-window).
-             The star badge marks the favorites (both marks are managed
-             in the settings window's pairs tab); the time frame picker
-             rides the same load key, so a flip reloads the chart live;
-             the overlay toggles (T-093) sit next to it, the persisted
-             choices mirroring their on/off state through the toggles'
-             own class, the candles export writes the loaded series to
-             a user-chosen CSV file, and the drawing tools (T-091) ride
-             the same band. -->
-        <Grid Grid.Row="0"
+        <!-- The compact chart header (T-268): one row, at most eight visible
+             controls. The symbol chip opens the global Ctrl+K palette; the
+             last price and its 24h change ride beside it; the time frame
+             stays a direct picker; the chart type/scale pair, the overlay
+             toggles and the rare actions (export, templates, compare) fold
+             into three flyouts; the drawing tools fold into one. The
+             previous wrapped band carried about twenty controls in up to
+             three rows (~227 px). -->
+        <Grid x:Name="ChartHeader"
+              Grid.Row="0"
               RowDefinitions="Auto,Auto"
-              RowSpacing="{StaticResource SpaceS}"
+              RowSpacing="{StaticResource SpaceXs}"
               Margin="0,0,0,8">
-            <ComboBox Grid.Row="0"
-                      ItemsSource="{Binding AvailableSymbols}"
-                      SelectedItem="{Binding SelectedSymbolRow}">
-                <ComboBox.ItemTemplate>
-                    <!-- One row: the star badge on the favorites,
-                         the symbol name. The row record carries the
-                         mark (rebuilt on every change), so the
-                         template binds within its own data type. -->
-                    <DataTemplate x:DataType="vm:SymbolRow">
-                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceXs}">
-                            <TextBlock Text="★"
-                                       Foreground="{DynamicResource Highlight}"
-                                       FontSize="{StaticResource SubtitleStrongFontSize}"
-                                       VerticalAlignment="Center"
-                                       IsVisible="{Binding IsFavorite}" />
-                            <TextBlock Text="{Binding Symbol.Normalized}"
-                                       VerticalAlignment="Center" />
+            <!-- Row one: the workspace read — symbol, price and the time
+                 frame picker. -->
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="Auto,*,Auto"
+                  ColumnSpacing="{StaticResource SpaceS}">
+            <!-- The symbol chip: the workspace symbol and its favorites star,
+                 the Ctrl+K palette the one route to a new pair. -->
+            <Button x:Name="SymbolChipButton"
+                    Grid.Column="0"
+                    Classes="symbol-chip"
+                    Command="{Binding $parent[panels:ChartPanelView].OpenPaletteCommand}"
+                    ToolTip.Tip="{loc:Localized Chart.SymbolChip.Tip}"
+                    AutomationProperties.Name="{loc:Localized Chart.SymbolChip.Tip}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceXs}">
+                    <TextBlock Text="★"
+                               Foreground="{DynamicResource Highlight}"
+                               FontSize="{StaticResource SubtitleStrongFontSize}"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding SymbolChipFavorite}" />
+                    <TextBlock Text="{Binding SymbolChipText}"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+            <!-- Last price and 24h change: the workspace read the header
+                 earns its height for. The row's star column absorbs the
+                 remaining width; the texts trim instead of pushing the
+                 right-hand flyouts out of the column. -->
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="{StaticResource SpaceXs}"
+                        VerticalAlignment="Center"
+                        ClipToBounds="True">
+                <TextBlock Classes="chart-last-price"
+                           Text="{Binding LastPriceText}" />
+                <TextBlock Classes="header-change"
+                           Classes.up="{Binding IsChangeUp}"
+                           Classes.down="{Binding IsChangeDown}"
+                           Text="{Binding Change24hText}" />
+            </StackPanel>
+            <ComboBox x:Name="TimeFramePicker"
+                      Grid.Column="2"
+                      MinWidth="64"
+                      ItemsSource="{Binding TimeFrames}"
+                      SelectedItem="{Binding SelectedTimeFrame}"
+                      ToolTip.Tip="{loc:Localized Chart.TimeFrame}" />
+            <!-- Row two: the chart menu, the overlay summary and the rare
+                 actions, with the drawing tools at the right edge. -->
+            </Grid>
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+                  ColumnSpacing="{StaticResource SpaceS}">
+            <!-- Chart menu: the type and scale pickers, the two persistent
+                 face choices that used to sit in the band. -->
+            <Button x:Name="ChartMenuButton"
+                    Grid.Column="0"
+                    ToolTip.Tip="{loc:Localized Chart.Menu.Tip}"
+                    AutomationProperties.Name="{loc:Localized Chart.Menu}">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel Width="200" Spacing="{StaticResource SpaceS}">
+                            <TextBlock Text="{loc:Localized Chart.Type}" />
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      SelectedIndex="{Binding SelectedChartTypeIndex}"
+                                      ToolTip.Tip="{loc:Localized Chart.Type.Tip}">
+                                <TextBlock Text="{loc:Localized Chart.Type.Candles}" />
+                                <TextBlock Text="{loc:Localized Chart.Type.Line}" />
+                                <TextBlock Text="{loc:Localized Chart.Type.Area}" />
+                                <TextBlock Text="{loc:Localized Chart.Type.Bars}" />
+                                <TextBlock Text="{loc:Localized Chart.Type.HeikinAshi}" />
+                            </ComboBox>
+                            <TextBlock Text="{loc:Localized Chart.ScaleMode}" />
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      SelectedIndex="{Binding SelectedScaleModeIndex}"
+                                      ToolTip.Tip="{loc:Localized Chart.ScaleMode.Tip}">
+                                <TextBlock Text="{loc:Localized Chart.ScaleMode.Linear}" />
+                                <TextBlock Text="{loc:Localized Chart.ScaleMode.Log}" />
+                                <TextBlock Text="{loc:Localized Chart.ScaleMode.Percent}" />
+                            </ComboBox>
                         </StackPanel>
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <WrapPanel Grid.Row="1">
-                <TextBlock Text="{loc:Localized Chart.TimeFrame}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,4,0" />
-                <ComboBox MinWidth="72"
-                          ItemsSource="{Binding TimeFrames}"
-                          SelectedItem="{Binding SelectedTimeFrame}" />
-                <!-- Chart type selector (T-089): five static localized
-                     items bound by index (the SelectedThemeIndex shim
-                     precedent) — the localized strings never touch the
-                     ViewModel, and the language switch re-inks them live. -->
-                <TextBlock Text="{loc:Localized Chart.Type}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,4,0" />
-                <ComboBox MinWidth="92"
-                          SelectedIndex="{Binding SelectedChartTypeIndex}"
-                          ToolTip.Tip="{loc:Localized Chart.Type.Tip}">
-                    <TextBlock Text="{loc:Localized Chart.Type.Candles}" />
-                    <TextBlock Text="{loc:Localized Chart.Type.Line}" />
-                    <TextBlock Text="{loc:Localized Chart.Type.Area}" />
-                    <TextBlock Text="{loc:Localized Chart.Type.Bars}" />
-                    <TextBlock Text="{loc:Localized Chart.Type.HeikinAshi}" />
-                </ComboBox>
-                <!-- Y-axis scale mode selector (T-090): three static
-                     localized items bound by index (the chart-type
-                     shim precedent) — the localized strings never
-                     touch the ViewModel, and the language switch
-                     re-inks them live. -->
-                <TextBlock Text="{loc:Localized Chart.ScaleMode}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,4,0" />
-                <ComboBox MinWidth="92"
-                          SelectedIndex="{Binding SelectedScaleModeIndex}"
-                          ToolTip.Tip="{loc:Localized Chart.ScaleMode.Tip}">
-                    <TextBlock Text="{loc:Localized Chart.ScaleMode.Linear}" />
-                    <TextBlock Text="{loc:Localized Chart.ScaleMode.Log}" />
-                    <TextBlock Text="{loc:Localized Chart.ScaleMode.Percent}" />
-                </ComboBox>
-                <Button Content="{loc:Localized Chart.Vwap}"
-                        Command="{Binding ToggleVwapCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.Vwap.Tip}"
-                        Classes.on="{Binding ShowVwap}"
-                        MinWidth="72"
-                        Margin="8,4,0,4"
-                        Classes="overlay-toggle" />
-                <Button Content="{loc:Localized Chart.VolumeProfile}"
-                        Command="{Binding ToggleVolumeProfileCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.VolumeProfile.Tip}"
-                        Classes.on="{Binding ShowVolumeProfile}"
-                        MinWidth="92"
-                        Margin="8,4,0,4"
-                        Classes="overlay-toggle" />
-                <!-- The session analytics family (T-247): three toggle
-                     buttons and the minutes knob ride the same
-                     overlay-toggle grammar — the band wraps onto further
-                     lines at the narrow widths, so the fold pins hold. -->
-                <Button Content="{loc:Localized Chart.SessionOpens}"
-                        Command="{Binding ToggleSessionOpensCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.SessionOpens.Tip}"
-                        Classes.on="{Binding ShowSessionOpens}"
-                        MinWidth="72"
-                        Margin="8,4,0,4"
-                        Classes="overlay-toggle" />
-                <Button Content="{loc:Localized Chart.SessionRange}"
-                        Command="{Binding ToggleSessionRangeCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.SessionRange.Tip}"
-                        Classes.on="{Binding ShowSessionRange}"
-                        MinWidth="72"
-                        Margin="8,4,0,4"
-                        Classes="overlay-toggle" />
-                <Button Content="{loc:Localized Chart.SessionShading}"
-                        Command="{Binding ToggleSessionShadingCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.SessionShading.Tip}"
-                        Classes.on="{Binding ShowSessionShading}"
-                        MinWidth="72"
-                        Margin="8,4,0,4"
-                        Classes="overlay-toggle" />
-                <!-- The opening-range minutes knob (T-247): the VM's parse
-                     lane applies the spelling (an unparsable one edits
-                     nothing), so the box needs no own validation chrome. -->
-                <TextBox Width="64"
-                         Text="{Binding OpeningRangeMinutesText}"
-                         ToolTip.Tip="{loc:Localized Chart.SessionMinutes.Tip}"
-                         AutomationProperties.Name="{loc:Localized Chart.SessionMinutes.Name}"
-                         VerticalAlignment="Center"
-                         Margin="8,4,0,4" />
-                <!-- The export flyout (T-160): the three export actions
-                     gather under one icon — the band's narrowest step
-                     wins without hiding any action. Each item keeps its
-                     caption (the header text is the item's automation
-                     name) and its own command; the two exported-shape
-                     tips stay on their items. The flyout button itself
-                     is named for the screen reader: an icon-only
-                     control's name never rides its tooltip. -->
-                <Button Classes="icon"
-                        ToolTip.Tip="{loc:Localized Chart.Export}"
-                        AutomationProperties.Name="{loc:Localized Chart.Export}"
-                        Margin="8,4,0,4">
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuItem Header="{loc:Localized Chart.ExportCandlesCsv}"
-                                      Command="{Binding ExportCandlesCommand}" />
-                            <!-- The export pair (T-094): the PNG snapshot
-                                 renders the current frame (same lens, same
-                                 annotations) at a fixed scale with the
-                                 symbol/timeframe watermark; the second CSV
-                                 item exports exactly the visible range. -->
-                            <MenuItem Header="{loc:Localized Chart.ExportPng}"
-                                      ToolTip.Tip="{loc:Localized Chart.ExportPng.Tip}"
-                                      Command="{Binding ExportPngCommand}" />
-                            <MenuItem Header="{loc:Localized Chart.ExportVisibleCsv}"
-                                      ToolTip.Tip="{loc:Localized Chart.ExportVisibleCsv.Tip}"
-                                      Command="{Binding ExportVisibleCandlesCommand}" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 6 8 V 2 M 3 5 L 6 2 L 9 5 M 1 8 V 11 H 11 V 8" />
-                </Button>
-                <!-- The templates flyout (T-202): the saved chart faces
-                     gather under one icon — the static save item, then
-                     one entry per stored template whose submenu carries
-                     the four actions (apply, set-default, rename,
-                     delete). The rows bind lazily on the flyout's open
-                     (the startup-noise pin stays safe), the default
-                     template's title carries the marker, and the whole
-                     affordance shows on the primary's surface alone
-                     (HasTemplates): a grid slot keeps its face picks
-                     in-session. The icon is the bookmark glyph. -->
-                <Button Classes="icon"
-                        IsVisible="{Binding HasTemplates}"
-                        ToolTip.Tip="{loc:Localized Chart.Templates.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Templates}"
-                        Margin="8,4,0,4">
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuItem Header="{loc:Localized Chart.Templates.Save}"
-                                      Command="{Binding Templates.SaveCommand}" />
-                            <MenuItem ItemsSource="{Binding Templates.Rows}">
-                                <MenuItem.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ChartTemplateRow">
-                                        <MenuItem Header="{Binding Title}"
-                                                  ItemsSource="{Binding Actions}">
-                                            <MenuItem.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ChartTemplateAction">
-                                                    <MenuItem Header="{Binding Header}"
-                                                              Command="{Binding Command}" />
-                                                </DataTemplate>
-                                            </MenuItem.ItemTemplate>
-                                        </MenuItem>
-                                    </DataTemplate>
-                                </MenuItem.ItemTemplate>
-                            </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 3 1 H 9 V 11 L 6 8.5 L 3 11 Z" />
-                </Button>
-                <!-- The compare action (T-124): a second series of
-                     the standing interval alongside the workspace
-                     one, each percent-rebased to its own zero. The
-                     pick rides the global palette's compare mode;
-                     the chart's legend chips carry their own detach
-                     press zones. -->
-                <Button Content="{loc:Localized Chart.Compare}"
-                        Command="{Binding CompareCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.Compare.Tip}"
-                        MinWidth="92"
-                        Margin="8,4,0,4" />
-                <!-- The drawing tools palette (T-091, T-160): each toggle
-                     arms its tool on the chart control (a same-tool
-                     press stands it down); the controls speak the kit's
-                     icon shape — borderless glyph buttons whose armed
-                     state rides the .on class (full-bright, the glyph
-                     stroking in the armed ink) and whose captions became
-                     the automation names (the icon-only controls' names
-                     never ride their tooltips). The glyphs draw like the
-                     title-bar strip's: explicit strokes, no inheritance
-                     chain; a placed drawing persists through the chart
-                     ViewModel. -->
-                <Button Classes="icon"
-                        Classes.on="{Binding IsTrendLineToolActive}"
-                        Command="{Binding ToolCommand}"
-                        CommandParameter="{x:Static tools:ChartDrawingTool.TrendLine}"
-                        ToolTip.Tip="{loc:Localized Chart.Tool.TrendLine.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Tool.TrendLine}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 1.5 10.5 L 10.5 1.5" />
-                </Button>
-                <Button Classes="icon"
-                        Classes.on="{Binding IsLevelToolActive}"
-                        Command="{Binding ToolCommand}"
-                        CommandParameter="{x:Static tools:ChartDrawingTool.HorizontalLevel}"
-                        ToolTip.Tip="{loc:Localized Chart.Tool.Level.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Tool.Level}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 1 6 H 11" />
-                </Button>
-                <Button Classes="icon"
-                        Classes.on="{Binding IsFibToolActive}"
-                        Command="{Binding ToolCommand}"
-                        CommandParameter="{x:Static tools:ChartDrawingTool.FibRetracement}"
-                        ToolTip.Tip="{loc:Localized Chart.Tool.Fib.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Tool.Fib}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 1 2 H 11 M 1 6 H 11 M 1 10 H 11" />
-                </Button>
-                <!-- The wave-2 kinds (T-200): the zone's band, the text
-                     annotation's prompt and the measure ruler's readout.
-                     Same grammar as the wave-1 tools: a press arms (or
-                     toggles off), the control's placement machine owns the
-                     gesture, the chart ViewModel owns persistence. -->
-                <Button Classes="icon"
-                        Classes.on="{Binding IsZoneToolActive}"
-                        Command="{Binding ToolCommand}"
-                        CommandParameter="{x:Static tools:ChartDrawingTool.Zone}"
-                        ToolTip.Tip="{loc:Localized Chart.Tool.Zone.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Tool.Zone}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 2.5 3.5 H 9.5 V 8.5 H 2.5 Z" />
-                </Button>
-                <Button Classes="icon"
-                        Classes.on="{Binding IsTextToolActive}"
-                        Command="{Binding ToolCommand}"
-                        CommandParameter="{x:Static tools:ChartDrawingTool.Text}"
-                        ToolTip.Tip="{loc:Localized Chart.Tool.Text.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Tool.Text}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 2 3 H 10 M 6 3 V 9 M 4.5 9 H 7.5" />
-                </Button>
-                <Button Classes="icon"
-                        Classes.on="{Binding IsMeasureToolActive}"
-                        Command="{Binding ToolCommand}"
-                        CommandParameter="{x:Static tools:ChartDrawingTool.Measure}"
-                        ToolTip.Tip="{loc:Localized Chart.Tool.Measure.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Tool.Measure}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 2.5 8.5 L 9.5 3.5 M 4.2 4.3 L 4.9 5 M 6 5.6 L 6.7 6.3 M 7.8 6.9 L 8.5 7.6" />
-                </Button>
-                <!-- The delete affordance (T-178): the selected drawing's
-                     removal is discoverable — the button rides the same
-                     route the chart's Delete key names (the selection
-                     clears, the layer saves), and its standing-selection
-                     gate leaves it disabled with nothing selected. The
-                     chart's own Delete/Escape keys surface in the tooltip:
-                     the hotkey registry carries only the window-level
-                     actions, the chart control's keys live here. -->
-                <Button Classes="icon"
-                        x:Name="DeleteDrawingButton"
-                        Command="{Binding DeleteSelectedDrawingCommand}"
-                        ToolTip.Tip="{loc:Localized Chart.Drawing.Delete.Tip}"
-                        AutomationProperties.Name="{loc:Localized Chart.Drawing.Delete}"
-                        Margin="8,4,0,4">
-                    <Path Stretch="None"
-                          StrokeThickness="1.5"
-                          Stroke="{DynamicResource TextPrimary}"
-                          Data="M 2.5 4.5 H 9.5 M 4.5 4.5 V 2.5 H 7.5 V 4.5 M 3.5 4.5 L 4.2 11.5 H 7.8 L 8.5 4.5" />
-                </Button>
-            </WrapPanel>
+                    </Flyout>
+                </Button.Flyout>
+                <TextBlock Text="{loc:Localized Chart.Menu}" />
+            </Button>
+            <!-- Overlays · N: the five overlay toggles and the session
+                 minutes knob fold into one flyout. The minutes field shows
+                 only while a session analytics overlay stands on. -->
+            <Button x:Name="OverlaysButton"
+                    Grid.Column="1"
+                    ToolTip.Tip="{loc:Localized Chart.Overlays.Tip}"
+                    AutomationProperties.Name="{loc:Localized Chart.Overlays.Tip}">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel Width="220" Spacing="{StaticResource SpaceS}">
+                            <Button Classes="overlay-toggle"
+                                    Classes.on="{Binding ShowVwap}"
+                                    Command="{Binding ToggleVwapCommand}"
+                                    Content="{loc:Localized Chart.Vwap}"
+                                    ToolTip.Tip="{loc:Localized Chart.Vwap.Tip}" />
+                            <Button Classes="overlay-toggle"
+                                    Classes.on="{Binding ShowVolumeProfile}"
+                                    Command="{Binding ToggleVolumeProfileCommand}"
+                                    Content="{loc:Localized Chart.VolumeProfile}"
+                                    ToolTip.Tip="{loc:Localized Chart.VolumeProfile.Tip}" />
+                            <Button Classes="overlay-toggle"
+                                    Classes.on="{Binding ShowSessionOpens}"
+                                    Command="{Binding ToggleSessionOpensCommand}"
+                                    Content="{loc:Localized Chart.SessionOpens}"
+                                    ToolTip.Tip="{loc:Localized Chart.SessionOpens.Tip}" />
+                            <Button Classes="overlay-toggle"
+                                    Classes.on="{Binding ShowSessionRange}"
+                                    Command="{Binding ToggleSessionRangeCommand}"
+                                    Content="{loc:Localized Chart.SessionRange}"
+                                    ToolTip.Tip="{loc:Localized Chart.SessionRange.Tip}" />
+                            <Button Classes="overlay-toggle"
+                                    Classes.on="{Binding ShowSessionShading}"
+                                    Command="{Binding ToggleSessionShadingCommand}"
+                                    Content="{loc:Localized Chart.SessionShading}"
+                                    ToolTip.Tip="{loc:Localized Chart.SessionShading.Tip}" />
+                            <!-- The opening-range minutes knob (T-247), now
+                                 labeled and visible only with its family. -->
+                            <StackPanel Spacing="{StaticResource SpaceXs}"
+                                        IsVisible="{Binding ShowSessionMinutesField}">
+                                <TextBlock Text="{loc:Localized Chart.SessionMinutes.Label}"
+                                           Foreground="{DynamicResource TextSecondary}" />
+                                <TextBox Text="{Binding OpeningRangeMinutesText}"
+                                         ToolTip.Tip="{loc:Localized Chart.SessionMinutes.Tip}"
+                                         AutomationProperties.Name="{loc:Localized Chart.SessionMinutes.Name}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+                <TextBlock Text="{Binding OverlaySummaryText}" />
+            </Button>
+            <!-- The overflow: export, templates and compare — the rare
+                 actions that used to hold permanent band space. -->
+            <Button x:Name="ChartOverflowButton"
+                    Grid.Column="3"
+                    Classes="icon"
+                    ToolTip.Tip="{loc:Localized Chart.More}"
+                    AutomationProperties.Name="{loc:Localized Chart.More}">
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuItem Header="{loc:Localized Chart.ExportCandlesCsv}"
+                                  Command="{Binding ExportCandlesCommand}" />
+                        <MenuItem Header="{loc:Localized Chart.ExportPng}"
+                                  ToolTip.Tip="{loc:Localized Chart.ExportPng.Tip}"
+                                  Command="{Binding ExportPngCommand}" />
+                        <MenuItem Header="{loc:Localized Chart.ExportVisibleCsv}"
+                                  ToolTip.Tip="{loc:Localized Chart.ExportVisibleCsv.Tip}"
+                                  Command="{Binding ExportVisibleCandlesCommand}" />
+                        <Separator />
+                        <MenuItem Header="{loc:Localized Chart.Templates.Save}"
+                                  IsVisible="{Binding HasTemplates}"
+                                  Command="{Binding Templates.SaveCommand}" />
+                        <MenuItem Header="{loc:Localized Chart.Templates}"
+                                  IsVisible="{Binding HasTemplates}"
+                                  ItemsSource="{Binding Templates.Rows}">
+                            <MenuItem.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ChartTemplateRow">
+                                    <MenuItem Header="{Binding Title}"
+                                              ItemsSource="{Binding Actions}">
+                                        <MenuItem.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ChartTemplateAction">
+                                                <MenuItem Header="{Binding Header}"
+                                                          Command="{Binding Command}" />
+                                            </DataTemplate>
+                                        </MenuItem.ItemTemplate>
+                                    </MenuItem>
+                                </DataTemplate>
+                            </MenuItem.ItemTemplate>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="{loc:Localized Chart.Compare}"
+                                  ToolTip.Tip="{loc:Localized Chart.Compare.Tip}"
+                                  Command="{Binding CompareCommand}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+                <Path Stretch="None"
+                      StrokeThickness="1.5"
+                      Stroke="{DynamicResource TextPrimary}"
+                      Data="M 2 4 H 10 M 2 8 H 10" />
+            </Button>
+            <!-- Drawing tools: the six placement tools plus the selected
+                 drawing's removal under one armed-state button. -->
+            <Button x:Name="DrawingToolsButton"
+                    Grid.Column="4"
+                    Classes="icon"
+                    Classes.on="{Binding IsAnyDrawingToolActive}"
+                    ToolTip.Tip="{loc:Localized Chart.Tools}"
+                    AutomationProperties.Name="{loc:Localized Chart.Tools}">
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuItem Header="{loc:Localized Chart.Tool.TrendLine}"
+                                  ToolTip.Tip="{loc:Localized Chart.Tool.TrendLine.Tip}"
+                                  Command="{Binding ToolCommand}"
+                                  CommandParameter="{x:Static tools:ChartDrawingTool.TrendLine}" />
+                        <MenuItem Header="{loc:Localized Chart.Tool.Level}"
+                                  ToolTip.Tip="{loc:Localized Chart.Tool.Level.Tip}"
+                                  Command="{Binding ToolCommand}"
+                                  CommandParameter="{x:Static tools:ChartDrawingTool.HorizontalLevel}" />
+                        <MenuItem Header="{loc:Localized Chart.Tool.Fib}"
+                                  ToolTip.Tip="{loc:Localized Chart.Tool.Fib.Tip}"
+                                  Command="{Binding ToolCommand}"
+                                  CommandParameter="{x:Static tools:ChartDrawingTool.FibRetracement}" />
+                        <MenuItem Header="{loc:Localized Chart.Tool.Zone}"
+                                  ToolTip.Tip="{loc:Localized Chart.Tool.Zone.Tip}"
+                                  Command="{Binding ToolCommand}"
+                                  CommandParameter="{x:Static tools:ChartDrawingTool.Zone}" />
+                        <MenuItem Header="{loc:Localized Chart.Tool.Text}"
+                                  ToolTip.Tip="{loc:Localized Chart.Tool.Text.Tip}"
+                                  Command="{Binding ToolCommand}"
+                                  CommandParameter="{x:Static tools:ChartDrawingTool.Text}" />
+                        <MenuItem Header="{loc:Localized Chart.Tool.Measure}"
+                                  ToolTip.Tip="{loc:Localized Chart.Tool.Measure.Tip}"
+                                  Command="{Binding ToolCommand}"
+                                  CommandParameter="{x:Static tools:ChartDrawingTool.Measure}" />
+                        <Separator />
+                        <MenuItem x:Name="DeleteDrawingMenuItem"
+                                  Header="{loc:Localized Chart.Drawing.Delete}"
+                                  ToolTip.Tip="{loc:Localized Chart.Drawing.Delete.Tip}"
+                                  Command="{Binding DeleteSelectedDrawingCommand}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+                <Path Stretch="None"
+                      StrokeThickness="1.5"
+                      Stroke="{DynamicResource TextPrimary}"
+                      Data="M 1.5 10.5 L 10.5 1.5 M 1.5 1.5 L 10.5 10.5" />
+            </Button>
+            </Grid>
         </Grid>
 
         <!-- Export failure -->
@@ -460,7 +411,7 @@
                                     <!-- T-091: the drawings layer — the persisted annotation list, the palette's armed tool and the selection ride one-way in; the control's interaction events mirror out through the host window's subscriptions. -->
 
         <!-- Signal rail (T-112): the latest strategy readings
-             streaming under the chart — one coalesced rows
+             stream under the chart — one coalesced rows
              replacement per window, a bounded newest-first
              ring (the coalescing lives in the rail's own
              VM). A row press rides the host window's PREFILL
@@ -471,8 +422,13 @@
              persisted state (T-177): its row rides the
              TwoWay RailHeight binding above, the splitter
              track row feeds the drags in, and the overflow
-             scrolls once the rows outgrow the rail. -->
-        <controls:RowResizeHandle x:Name="RailRowHandle" Grid.Row="4" />
+             scrolls once the rows outgrow the rail. Since
+             T-268 the rail starts collapsed to one summary
+             row; expanding reveals the latest non-flat
+             reading per strategy. -->
+        <controls:RowResizeHandle x:Name="RailRowHandle"
+                                  Grid.Row="4"
+                                  IsVisible="{Binding SignalRail.IsExpanded}" />
         <Border x:Name="RailBorder"
                 Grid.Row="5"
                 Padding="4,4,4,0"
@@ -480,16 +436,29 @@
                 BorderThickness="0,1,0,0"
                 DataContext="{Binding SignalRail}">
             <Grid RowDefinitions="Auto,*">
-                <!-- The rail head rides the kit's panel-header scaffold
-                     (T-160): the one padding grammar and the title
-                     treatment live in the kit — no hand-typed margins.
-                     The host Border's own planar padding stays the
-                     rows' inset; the head's effective inset rides the
-                     scaffold on top of it. -->
-                <DockPanel Grid.Row="0" Classes="panel-header">
-                    <TextBlock Text="{loc:Localized Signal.Rail.Title}" />
-                </DockPanel>
-                <Grid Grid.Row="1">
+                <!-- The rail head is the collapse toggle (T-268): one
+                     full-width press target carrying the count summary and
+                     the chevron. The head rides the kit's panel-header
+                     scaffold (T-160) for its padding grammar. -->
+                <Button Grid.Row="0"
+                        Classes="quiet"
+                        Command="{Binding ToggleExpandedCommand}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTip.Tip="{loc:Localized Signal.Rail.Toggle.Tip}"
+                        AutomationProperties.Name="{loc:Localized Signal.Rail.Toggle.Tip}">
+                    <DockPanel Classes="panel-header">
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{Binding ExpandGlyph}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding HeaderText}" />
+                    </DockPanel>
+                </Button>
+                <Grid Grid.Row="1" IsVisible="{Binding IsExpanded}">
                     <TextBlock Text="{loc:Localized Signal.Rail.Empty}"
                                Foreground="{DynamicResource TextSecondary}"
                                VerticalAlignment="Center"

@@ -271,7 +271,7 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-265 Backtest load assembles the walk-back pages in one pass (the perf sweep 2026-11-15) | feat/zt-backtest-load | done | - |
 | T-266 UpdateStage venue-consent fact: the order-sensitive timing flake (filed 2026-11-15) | feat/update-consent-flake | done | T-258 |
 | T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | done | - |
-| T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | planned | T-267 |
+| T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | done | T-267 |
 | T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | planned | T-268 |
 
 ## Code review 2026-11-04 — findings index (source of T-046…T-062)
@@ -415,40 +415,6 @@ peer-level controls, rare actions always visible, noisy defaults, and no respons
 The work splits into three sequential tasks so each lands as a small diff: phase 0 removes
 outright defects and overflow, phase 1 restructures the workspace, phase 2 tunes the system.
 Rows start `planned`; phase 0 is the recommended first cut.
-
----
-
-## T-268 — UI declutter phase 1: workspace
-
-- **Branch:** `feat/workspace-declutter` off `develop` (queued 2026-12-03, the UI review; after
-  T-267).
-- **Origin:** the chart header carries about 20 controls in up to three wrapped rows (~227 px, 18%
-  of a 900 px window); all five overlays default on; the signal rail defaults to 228 px; watchlist
-  rows are ~80 px; the order book stacks the ladder with a cumulative depth chart; fixed columns
-  leave ~390 px of chart at 1280 and ~130 px at the 1024 minimum.
-- **What:**
-  - Chart header: a compact symbol chip that opens the Ctrl+K palette, last price with change,
-    timeframe, a Chart menu (type/scale), `Overlays · N`, and an overflow menu (export, templates,
-    compare); drawing tools collapse into one compact row or a flyout.
-  - Overlays: fresh profiles default to candles + VWAP; volume profile, session opens/range/shading
-    start off; the minutes field shows only with Sessions on and carries a label. A one-time
-    migration flips stored values only when they still equal the old defaults, so explicit choices
-    survive.
-  - Signal rail: default collapsed to a `Signals · N` row; expanding shows the latest reading per
-    strategy with a non-flat filter.
-  - Watchlist: 48–56 px rows, right-aligned tabular numerics, one toolbar (list picker, add,
-    overflow); list management moves to Settings → Workspace; sparklines 48x16.
-  - Order book: the cumulative depth chart becomes a tab or a collapsible section; the ladder keeps
-    the height.
-  - Responsive breakpoints: below 1400 px the tape and watchlist become tabs; the AI column becomes
-    a drawer; the chart keeps at least 60% of the workspace at 1280.
-- **Scope:** the main window, chart/book/watchlist/tape panels, their view models, `UiSettingsKeys`
-  defaults and the one-time migration, resx en+ru, tests.
-- **Acceptance:** chart header at most 2 rows and 8 visible controls; at least 16 watchlist rows at
-  900 px height; chart at least 60% width at 1280x800; no overflow at 1024x600; the 60 fps order
-  book and the sub-millisecond WS budget are unchanged.
-- **Tests:** breakpoint-state view-model tests, the overlay-default migration matrix, header
-  composition tests where the view model exposes the state.
 
 ---
 

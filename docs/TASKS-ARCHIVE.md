@@ -6901,3 +6901,47 @@ the board and its section below.
   fields were already `DatePicker` watermarks). The status bar labels its two venue chips Data
   and Trade. Tests: the caption matrix, the whale filter's active state, the six-tab rail and
   the updates card pins; en+ru keys added and the removed note key dropped.
+
+## T-268 — UI declutter phase 1: workspace
+
+- **Branch:** `feat/workspace-declutter` off `develop` (queued 2026-12-03, the UI review; after
+  T-267).
+- **Status:** done. Canon: built on `feat/workspace-declutter` off `develop` @ `066ec88`; shipped as
+  `0.2.26` (see CHANGELOG.md).
+- **Origin:** the chart header carries about 20 controls in up to three wrapped rows (~227 px, 18%
+  of a 900 px window); all five overlays default on; the signal rail defaults to 228 px; watchlist
+  rows are ~80 px; the order book stacks the ladder with a cumulative depth chart; fixed columns
+  leave ~390 px of chart at 1280 and ~130 px at the 1024 minimum.
+- **What:**
+  - Chart header: a compact symbol chip that opens the Ctrl+K palette, last price with change,
+    timeframe, a Chart menu (type/scale), `Overlays · N`, and an overflow menu (export, templates,
+    compare); drawing tools fold into one flyout.
+  - Overlays: fresh profiles default to candles + VWAP; volume profile, session opens/range/shading
+    start off; the minutes field shows only with Sessions on and carries a label. A one-time
+    migration flips stored values only when they still equal the old defaults, so explicit choices
+    survive.
+  - Signal rail: default collapsed to a `Signals · N` row; expanding shows the latest reading per
+    strategy with a non-flat filter.
+  - Watchlist: 48 px rows, right-aligned tabular numerics, one toolbar (list picker, add,
+    overflow); list management moves to Settings → Workspace; sparklines 48x16.
+  - Order book: the cumulative depth chart becomes a Ladder/Depth tab pair; the ladder keeps the
+    height.
+  - Responsive breakpoints: below 1400 px the tape column folds away, the book and watchlist clamp
+    and the AI column becomes a drawer; the chart keeps at least 60% of the workspace at 1280.
+- **Scope:** the main window, chart/book/watchlist/tape panels, their view models, `UiSettingsKeys`
+  defaults and the one-time migration, resx en+ru, tests.
+- **Acceptance:** chart header at most 2 rows and 8 visible controls; at least 16 watchlist rows at
+  900 px height; chart at least 60% width at 1280x800; no overflow at 1024x600; the 60 fps order
+  book and the sub-millisecond WS budget are unchanged.
+- **Tests:** breakpoint-state view-model tests, the overlay-default migration matrix, header
+  composition tests where the view model exposes the state.
+- **Result:** the header is a two-row band with six controls — the symbol chip (the Ctrl+K palette),
+  the ticker price and 24h change, the time frame, the Chart menu, `Overlays · N` and the overflow —
+  while the drawing tools fold under one armed flyout. Fresh profiles keep candles + VWAP and the
+  one-time migration flips only untouched stored defaults. The rail starts as the `Signals · N`
+  summary, keeps one line per strategy and persists its expansion. Watchlist rows pack to 48 px with
+  two caption lines and a 48×16 sparkline; list management moved to Settings → Workspace. The book's
+  depth chart rides a Ladder/Depth tab pair. Below 1400 px the tape folds, the book/watchlist clamp
+  to 240/200 px and the assistant becomes a drawer; crossing back restores the captured widths
+  without a settings write. Tests: breakpoint flips and captures, the migration matrix, header
+  composition, the rail summary/filter, the drawing-tools flyout and the 60% chart share at 1280.

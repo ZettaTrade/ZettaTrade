@@ -1406,6 +1406,102 @@
                      sit under the scrollbar's strip. -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
                     <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
+                        <!-- T-268: watchlist management moved out of the panel's
+                             crowded toolbar; the section edits the same catalog
+                             the panel renders. -->
+                        <Border Classes="section-card"
+                                IsVisible="{Binding Watchlist, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <ContentControl Content="{Binding Watchlist}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="vm:WatchlistViewModel">
+                                        <StackPanel Spacing="{StaticResource SpaceM}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                                <StackPanel Grid.Column="0"
+                                                            Orientation="Horizontal"
+                                                            Spacing="{StaticResource SpaceS}"
+                                                            VerticalAlignment="Center">
+                                                    <Border Classes="section-tick" />
+                                                    <TextBlock Classes="section-header"
+                                                               Text="{loc:Localized Watch.Lists}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Classes="icon"
+                                                        Command="{Binding OpenNewListCommand}"
+                                                        ToolTip.Tip="{loc:Localized Watch.NewList}"
+                                                        AutomationProperties.Name="{loc:Localized Watch.NewList}"
+                                                        Margin="8,0,0,0">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 6 2 V 10 M 2 6 H 10" />
+                                                </Button>
+                                                <Button Grid.Column="2"
+                                                        Classes="icon"
+                                                        Command="{Binding OpenRenameListCommand}"
+                                                        ToolTip.Tip="{loc:Localized Watch.RenameList}"
+                                                        AutomationProperties.Name="{loc:Localized Watch.RenameList}"
+                                                        Margin="8,0,0,0">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 1 11 L 2.5 8 L 9 1.5 L 10.5 3 L 4 9.5 L 1 11 M 8 2.5 L 9.5 4" />
+                                                </Button>
+                                                <Button Grid.Column="3"
+                                                        Classes="icon"
+                                                        Command="{Binding DeleteListCommand}"
+                                                        ToolTip.Tip="{loc:Localized Watch.DeleteList}"
+                                                        AutomationProperties.Name="{loc:Localized Watch.DeleteList}"
+                                                        Margin="8,0,0,0">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 2 4 H 10 M 4 4 V 2 H 8 V 4 M 3.5 4 L 4 11 H 8 L 8.5 4" />
+                                                </Button>
+                                            </Grid>
+                                            <ComboBox ItemsSource="{Binding Lists}"
+                                                      SelectedIndex="{Binding SelectedListIndex, Mode=TwoWay}"
+                                                      HorizontalAlignment="Stretch"
+                                                      IsVisible="{Binding !IsListEditorOpen}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:WatchlistListOption">
+                                                        <TextBlock Text="{Binding DisplayName}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Grid ColumnDefinitions="*,Auto,Auto"
+                                                  IsVisible="{Binding IsListEditorOpen}">
+                                                <TextBox Grid.Column="0"
+                                                         Text="{Binding ListEditorText}"
+                                                         PlaceholderText="{loc:Localized Watch.ListEditor.NamePlaceholder}"
+                                                         MaxLength="40" />
+                                                <Button Grid.Column="1"
+                                                        Classes="icon"
+                                                        Command="{Binding ConfirmListEditorCommand}"
+                                                        ToolTip.Tip="{loc:Localized Watch.ListEditor.Confirm}"
+                                                        AutomationProperties.Name="{loc:Localized Watch.ListEditor.Confirm}"
+                                                        Margin="8,0,0,0">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 2 6 L 4.5 8.5 L 10 3" />
+                                                </Button>
+                                                <Button Grid.Column="2"
+                                                        Classes="icon"
+                                                        Command="{Binding CancelListEditorCommand}"
+                                                        ToolTip.Tip="{loc:Localized Watch.ListEditor.Cancel}"
+                                                        AutomationProperties.Name="{loc:Localized Watch.ListEditor.Cancel}"
+                                                        Margin="8,0,0,0">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 3 3 L 9 9 M 9 3 L 3 9" />
+                                                </Button>
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </Border>
                         <Border Classes="section-card">
                             <StackPanel Spacing="{StaticResource SpaceM}">
                                 <ToggleButton x:Name="PairsSectionToggle"

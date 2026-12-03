@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ZettaTrade.Core.Interfaces;
 using ZettaTrade.Strategies;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 
 /// <summary>
 /// The signal rail panel state (T-112): the workspace's newest strategy
@@ -63,6 +64,9 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
     /// <summary>The coalesce window: signals arriving within one window land as ONE rows replacement.</summary>
     public static readonly TimeSpan RailCoalesceWindow = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>The collapsed summary row's height (the T-268 default state).</summary>
+    public static readonly GridLength CollapsedHeight = new(UiSettingsKeys.CollapsedSignalRailHeight);
+
     /// <summary>
     /// How long the persistence waits after the last drag move before it
     /// writes: one write per settled drag burst instead of one per pixel.
@@ -92,6 +96,19 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
     private IReadOnlyList<SignalRailRow> _rows = [];
 
     /// <summary>
+    /// The full coalesced ring (newest first) the rail filters from (T-268):
+    /// the summary header's count and the expanded list both project this
+    /// list — newest non-flat reading per strategy — so a strategy's older
+    /// reads never repeat under its latest one.
+    /// </summary>
+    private IReadOnlyList<SignalRailRow> _allRows = [];
+
+    private bool _isExpanded;
+
+    /// <summary>The expanded height the user last saw (restored from the settings, T-177).</summary>
+    private double _expandedRailHeight = UiSettingsKeys.DefaultSignalRailHeight;
+
+    /// <summary>
     /// The rail height the ViewModel last applied. Programmatic writes
     /// (restore, external echoes) update this BEFORE the property changes,
     /// so the persistence pipeline filters them out and only real splitter
@@ -119,8 +136,59 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
     /// <summary>Whether the rail carries rows (drives the empty state's visibility).</summary>
     public bool HasRows => _rows.Count > 0;
 
-    /// <summary>Whether the rail is empty (no reading landed yet, or the row ring cleared).</summary>
+    /// <summary>Whether the rail is empty (no non-flat reading landed yet).</summary>
     public bool IsEmpty => _rows.Count == 0;
+
+    /// <summary>How many strategies carry a non-flat reading (the summary's N).</summary>
+    public int ReadingCount => _rows.Count;
+
+    /// <summary>The summary count suffix the header prints beside the title.</summary>
+    public string CountText => $" \u00b7 {ReadingCount}";
+
+    /// <summary>The summary line the collapsed rail prints (T-268).</summary>
+    public string HeaderText => _localization.GetString("Signal.Rail.Title") + CountText;
+
+    /// <summary>
+    /// Whether the reading list stands open (T-268): false — the shipped
+    /// default — keeps the rail to the one-row summary, true reveals the
+    /// latest non-flat reading per strategy at the persisted height.
+    /// </summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        private set
+        {
+            if (_isExpanded == value)
+            {
+                return;
+            }
+
+            _isExpanded = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(ExpandGlyph));
+            this.RaisePropertyChanged(nameof(SplitterTrackHeight));
+            this.RaisePropertyChanged(nameof(CurrentMinRailHeight));
+            this.RaisePropertyChanged(nameof(CurrentMaxRailHeight));
+            ApplyExpandedGeometry();
+        }
+    }
+
+    /// <summary>The header's disclosure glyph (open list down, collapsed right).</summary>
+    public string ExpandGlyph => IsExpanded ? "\u25be" : "\u25b8";
+
+    /// <summary>The splitter track the handle rides: collapsed with the summary row.</summary>
+    public GridLength SplitterTrackHeight => IsExpanded ? new GridLength(8) : new GridLength(0);
+
+    /// <summary>The row's current minimum clamp (the summary's fixed height while collapsed).</summary>
+    public double CurrentMinRailHeight =>
+        IsExpanded ? UiSettingsKeys.MinSignalRailHeight : UiSettingsKeys.CollapsedSignalRailHeight;
+
+    /// <summary>The row's current maximum clamp (the summary's fixed height while collapsed).</summary>
+    public double CurrentMaxRailHeight =>
+        IsExpanded ? UiSettingsKeys.MaxSignalRailHeight : UiSettingsKeys.CollapsedSignalRailHeight;
+
+    /// <summary>The header press: flips the collapsed summary and the reading list, persisting the choice.</summary>
+    public ReactiveCommand<RxVoid, RxVoid> ToggleExpandedCommand { get; }
 
     /// <summary>
     /// The row-press stream the main window subscribes: a press raises its
@@ -173,6 +241,28 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
+        ToggleExpandedCommand = ReactiveCommand.Create<RxVoid, RxVoid>(
+            _ =>
+            {
+                IsExpanded = !IsExpanded;
+                return RxVoid.Default;
+            });
+
+        // The collapse choice persists (T-268): one write per flip, the
+        // restore/silence discipline the height pipeline keeps.
+        this.WhenAnyValue(x => x.IsExpanded)
+            .Skip(1)
+            .Select(expanded => Observable
+                .FromAsync(() => _settings.SetAsync(
+                    UiSettingsKeys.Section,
+                    UiSettingsKeys.SignalRailExpanded,
+                    expanded))
+                .Select(_ => expanded))
+            .Concat()
+            .Subscribe(
+                _ => { },
+                ex => _logger.LogError(ex, "Failed to persist the signal rail's expanded state"));
+
         _streamSubscription = (signals ?? throw new ArgumentNullException(nameof(signals)))
             .Where(signal => signal.Stance != StrategyStance.Neutral)
             .Buffer(RailCoalesceWindow)
@@ -203,6 +293,7 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
         // the difference guard.
         this.WhenAnyValue(x => x.RailHeight)
             .Skip(1)
+            .Where(_ => IsExpanded)
             .Where(length => !IsSameHeight(length, _appliedRailHeight))
             .Throttle(DragQuietTime)
             .Select(length => Observable
@@ -228,17 +319,64 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
             UiSettingsKeys.Section,
             UiSettingsKeys.SignalRailHeight,
             UiSettingsKeys.DefaultSignalRailHeight));
+        var expanded = await _settings.GetAsync<bool>(
+            UiSettingsKeys.Section,
+            UiSettingsKeys.SignalRailExpanded,
+            false);
 
         // The applied height leads the property assignment on purpose: a
         // drag the persistence pipeline would observe sits behind the
         // difference guard, so a restore never rewrites the value it just
         // read.
+        _expandedRailHeight = height;
         _appliedRailHeight = height;
+
+        // The height leads the expansion apply (the collapsed branch reads
+        // the standing row to bank a drag capture).
         RailHeight = new GridLength(height);
 
+        // The collapsed state restores before the first frame (T-268): the
+        // summary row is the shipped default, an expanded session returns
+        // to its persisted height.
+        _isExpanded = expanded;
+        this.RaisePropertyChanged(nameof(IsExpanded));
+        this.RaisePropertyChanged(nameof(ExpandGlyph));
+        this.RaisePropertyChanged(nameof(SplitterTrackHeight));
+        this.RaisePropertyChanged(nameof(CurrentMinRailHeight));
+        this.RaisePropertyChanged(nameof(CurrentMaxRailHeight));
+        ApplyExpandedGeometry();
+
         _logger.LogInformation(
-            "Restored persisted signal rail height: {Height:F0}px",
-            height);
+            "Restored persisted signal rail: {State}, height {Height:F0}px",
+            expanded ? "expanded" : "collapsed",
+            expanded ? height : UiSettingsKeys.CollapsedSignalRailHeight);
+    }
+
+    /// <summary>
+    /// Apply the row geometry the expanded state owns (T-268): expanded
+    /// returns the last expanded height, collapsed pins the summary row.
+    /// The collapsed write never reaches the persistence pipeline (the
+    /// pipeline is gated on <see cref="IsExpanded"/>).
+    /// </summary>
+    private void ApplyExpandedGeometry()
+    {
+        if (IsExpanded)
+        {
+            _appliedRailHeight = _expandedRailHeight;
+            RailHeight = new GridLength(_expandedRailHeight);
+            return;
+        }
+
+        if (_railHeight.IsAbsolute &&
+            _railHeight.Value > UiSettingsKeys.CollapsedSignalRailHeight + HeightSameEpsilon)
+        {
+            // A drag that outran the debounce is the truth a later expand
+            // restores (the display-first capture discipline).
+            _expandedRailHeight = ClampStoredHeight(_railHeight.Value);
+        }
+
+        _appliedRailHeight = UiSettingsKeys.CollapsedSignalRailHeight;
+        RailHeight = CollapsedHeight;
     }
 
     /// <summary>
@@ -249,6 +387,12 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
     private void ApplyExternalRailHeight(double height)
     {
         var applied = ClampStoredHeight(height);
+        _expandedRailHeight = applied;
+        if (!IsExpanded)
+        {
+            return;
+        }
+
         _appliedRailHeight = applied;
         RailHeight = new GridLength(applied);
     }
@@ -292,7 +436,7 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
             rebuilt.Add(SignalRailRow.For(batch[index], _localization, this));
         }
 
-        foreach (var standing in _rows)
+        foreach (var standing in _allRows)
         {
             if (rebuilt.Count >= MaxRows)
             {
@@ -302,12 +446,50 @@ public sealed class SignalRailViewModel : ReactiveObject, ISignalRailPrefillSink
             rebuilt.Add(standing);
         }
 
-        Rows = rebuilt;
-        this.RaisePropertyChanged(nameof(HasRows));
-        this.RaisePropertyChanged(nameof(IsEmpty));
+        _allRows = rebuilt;
+        PublishVisibleRows();
         _logger.LogDebug(
             "Signal rail coalesced: {Batch} window signals landed as one rows update",
             batch.Count);
+    }
+
+    /// <summary>
+    /// Project the ring onto the surface (T-268): the newest reading per
+    /// strategy, flat stances filtered out — the expanded list stays a
+    /// one-line-per-strategy read and the summary counts the same set.
+    /// </summary>
+    private void PublishVisibleRows()
+    {
+        var visible = new List<SignalRailRow>(MaxRows);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in _allRows)
+        {
+            // The first row per strategy owns the line whether or not it is
+            // a stance: a latest flat reading suppresses the older non-flat
+            // ones beneath it (the strategy's current truth).
+            if (!seen.Add(row.StrategyId))
+            {
+                continue;
+            }
+
+            if (row.IsEntryFlat)
+            {
+                continue;
+            }
+
+            visible.Add(row);
+            if (visible.Count >= MaxRows)
+            {
+                break;
+            }
+        }
+
+        Rows = visible;
+        this.RaisePropertyChanged(nameof(HasRows));
+        this.RaisePropertyChanged(nameof(IsEmpty));
+        this.RaisePropertyChanged(nameof(ReadingCount));
+        this.RaisePropertyChanged(nameof(CountText));
+        this.RaisePropertyChanged(nameof(HeaderText));
     }
 
     #endregion Stream Discipline

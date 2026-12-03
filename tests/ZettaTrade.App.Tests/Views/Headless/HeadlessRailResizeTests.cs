@@ -2,6 +2,7 @@ namespace ZettaTrade.App.Tests.Views.Headless;
 
 using System;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Threading.Tasks;
 using Avalonia;
@@ -21,6 +22,10 @@ using ZettaTrade.Core.Enums;
 using ZettaTrade.Core.Interfaces;
 using ZettaTrade.Core.ValueObjects;
 using ZettaTrade.Strategies;
+
+// RxVoid rides an alias (not a plain ReactiveUI.Primitives import): plain both
+// imports would make every RxVoid Subscribe ambiguous against System's one.
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 
 /// <summary>
 /// The headless rail facts (T-177): the REAL main window's rail boundary
@@ -51,6 +56,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -78,6 +84,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -104,6 +111,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -131,6 +139,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -158,6 +167,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -185,6 +195,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -219,6 +230,7 @@ public sealed class HeadlessRailResizeTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+        await ExpandRailAsync(world.Main.Chart.SignalRail);
         try
         {
             var handle = await RailHandleAsync(window);
@@ -254,15 +266,18 @@ public sealed class HeadlessRailResizeTests
     {
         var probe = await CreateProbeAsync();
         var window = await probe.World.ShowWindowAsync();
+        await ExpandRailAsync(probe.World.Main.Chart.SignalRail);
         try
         {
             var rail = probe.World.Main.Chart.SignalRail;
 
             // One coalesced burst: 14 readings land as ONE rows
-            // replacement, the ring bounded at its 12-row capacity.
+            // replacement, the ring bounded at its 12-row capacity. Each
+            // reading carries its own strategy (T-268 keeps one line per
+            // strategy), so the burst fills the ring.
             for (var hour = 0; hour < 14; hour++)
             {
-                probe.Signals.OnNext(Long("demo", hour));
+                probe.Signals.OnNext(Long($"s{hour}", hour));
             }
 
             await Task.Delay(SignalRailViewModel.RailCoalesceWindow + TimeSpan.FromMilliseconds(200));
@@ -310,6 +325,20 @@ public sealed class HeadlessRailResizeTests
     private static async Task<RowResizeHandle> RailHandleAsync(Window window) =>
         await HeadlessWorld.OnUi(() =>
             HeadlessWorld.Descendants<RowResizeHandle>(window).Single());
+
+    /// <summary>
+    /// Open the rail before a drag fact (T-268): the shipped default is the
+    /// collapsed summary, so the handle only exists on the expanded surface.
+    /// </summary>
+    private static async Task ExpandRailAsync(SignalRailViewModel rail)
+    {
+        if (!rail.IsExpanded)
+        {
+            await rail.ToggleExpandedCommand.Execute(RxVoid.Default).FirstAsync();
+        }
+
+        await AvaloniaDispatcherPump.DrainAsync();
+    }
 
     /// <summary>The rail's persisted-height row: the one below the handle's track.</summary>
     private static RowDefinition RailRow(RowResizeHandle handle) =>

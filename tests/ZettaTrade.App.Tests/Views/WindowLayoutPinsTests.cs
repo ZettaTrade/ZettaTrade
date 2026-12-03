@@ -38,13 +38,19 @@ public sealed class WindowLayoutPinsTests
             RepoRoot, "src", "ZettaTrade.App", "Views", "Panels", "ChartPanelView.axaml"));
 
     [Fact]
-    public void TheChartToolbar_RidesAFiniteWrapBand()
+    public void TheChartHeader_RidesTheCompactTwoRowBand()
     {
         var source = ChartPanelXaml;
 
         source.Should().Contain(
-            "<WrapPanel Grid.Row=\"1\">",
-            "the toolbar controls ride a finite-width wrap band that folds onto further lines");
+            "x:Name=\"ChartHeader\"",
+            "the compact header keeps one named surface (T-268)");
+        source.Should().Contain(
+            "RowDefinitions=\"Auto,Auto\"",
+            "the header folds onto at most two rows — no third row may return");
+        source.Should().NotContain(
+            "WrapPanel Grid.Row=\"1\"",
+            "the old wrap band is gone: the header is a two-row composition now");
         source.Should().NotContain(
             "ColumnDefinitions=\"*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto\"",
             "the stale star + 12-auto header overflowed the chart column onto the neighbor panels");
@@ -191,10 +197,10 @@ public sealed class WindowLayoutPinsTests
         var cards = SectionCardsXaml;
 
         Regex.Matches(source, "<Border Classes=\"section-card\"").Should().HaveCount(
-            18,
-            "the eighteen sections: General 1 (updates), Appearance 3 (appearance + theme folder + first-run wizard), Indicators 1, Notifications 6 (the Telegram sink + the Discord, Slack and ntfy webhook channels + the Matrix and email transports), Integrations 5 (MCP + AI chat + exchange credentials + import/export + profile backup), Workspace 2 (pairs + hotkeys)");
+            19,
+            "the nineteen sections: General 1 (updates), Appearance 3 (appearance + theme folder + first-run wizard), Indicators 1, Notifications 6 (the Telegram sink + the Discord, Slack and ntfy webhook channels + the Matrix and email transports), Integrations 5 (MCP + AI chat + exchange credentials + import/export + profile backup), Workspace 3 (pairs + hotkeys + watchlists)");
         Regex.Matches(source, "<Border Classes=\"section-tick\" />").Should().HaveCount(
-            18,
+            19,
             "every section card carries the Accent tick header");
         source.Should().Contain(
             "<StyleInclude Source=\"avares://ZettaTrade.App/Themes/SectionCards.axaml\" />",
