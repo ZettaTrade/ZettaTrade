@@ -6859,3 +6859,45 @@ the board and its section below.
   state + counters + log. Class-only 8/8 green (the failing shape took 10.36 s, the
   passing 0.38 s). Shipped as one fix on `feat/update-consent-flake` — the claim
   `0724dc3`, the fix `b642c00`. Tests-only: no version bump, no launch smoke.
+
+## T-267 — UI declutter phase 0: quick fixes
+
+- **Branch:** `feat/ui-quick-fixes` off `develop` (queued 2026-12-03, the UI review).
+- **Status:** done. Canon: built on `feat/ui-quick-fixes` off `develop` @ `d701193`; shipped as
+  `0.2.25` (see CHANGELOG.md).
+- **Origin:** defects that break or crowd the shell today; none of them needs a new layout.
+- **What:**
+  - Settings: an expanded section card paints its header as a filled accent bar — likely the
+    checked `ToggleButton` template leaking through `SectionCards.axaml`; restore the quiet
+    header. Drop the rail meta-note ("Sections collapse; long lists scroll…") and add bottom
+    padding so the last card clears the pinned footer. Move "Check for updates" and
+    "Auto-update" out of Appearance into a General section.
+  - Trade tape: the whale-filter header overflows the 160 px minimum and `Clear` lands outside the
+    column. Move the filter behind an icon/flyout and keep `Clear` inside the header; verify at
+    160, 200 and 240 px.
+  - New order: the price and trigger captions render while their fields are hidden
+    (`IsPlainPriceCaption` vs `IsPriceRequired` in `NewOrderDialogViewModel`); tie every caption to
+    field visibility. Stretch Buy/Sell to half width each, drop the venue subtitle that repeats
+    the window title, and group the ticket as Order / Price / Options / Summary.
+  - Positions and statistics: one tab typography, empty states instead of zero-filled tables,
+    date pickers instead of the three plain "day month year" fields.
+  - Status bar: two adjacent "Bybit" chips are ambiguous; label them Data and Trade, or merge.
+- **Scope:** the settings, ticket, positions, statistics and main-window views plus their view
+  models; resx en+ru; view-model tests.
+- **Acceptance:** no horizontal overflow at 1280x800 and 1024x600; no caption without a field; one
+  filled primary action per dialog; icon-only controls carry accessible names; gate passes.
+- **Tests:** the ticket visibility matrix (market/limit/stop/oco/bracket), the settings-card
+  expansion state, the six-tab rail bounds, the settings-rail walk in the E2E round-trip, resx
+  parity via the gate.
+- **Result:** the settings headers restate the quiet fill on the Fluent template's content
+  presenter (rest/checked/pointerover/pressed); the rail note is gone; every page carries a
+  16 px bottom clearance above the footer; the update check and auto-update loop ride a new
+  General tab (the rail now has six categories, the default selection moved with it). The tape
+  head folds the whale threshold into its filter's flyout with an active dot and makes Clear an
+  icon action. The ticket's captions gate on their fields, Buy/Sell stretch, the repeated title
+  header yields to ORDER/PRICE/OPTIONS/SUMMARY captions, and the TESTNET badge stays. The
+  positions tabs ride the compact caption voice, the shared empty state lands in the row
+  grammar, and the stats bucket tables hide while no trades are booked (the "day month year"
+  fields were already `DatePicker` watermarks). The status bar labels its two venue chips Data
+  and Trade. Tests: the caption matrix, the whale filter's active state, the six-tab rail and
+  the updates card pins; en+ru keys added and the removed note key dropped.

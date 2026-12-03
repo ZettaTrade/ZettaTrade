@@ -140,27 +140,103 @@
              approved variant A frame, T-222). -->
         <Panel Grid.Row="0">
             <!-- The rail strip's approved chrome (T-222): the 190 px backing
-                 rides the title-bar fill with its right hairline, and the
-                 note speaks the categories' shape at its bottom. The strip's
-                 own template root measured transparent (the T-222 probe),
-                 so this backing shows through it; the note is hit-invisible
-                 — the rail's clicks belong to the items. -->
+                 rides the title-bar fill with its right hairline. The strip's
+                 own template root measured transparent (the T-222 probe), so
+                 this backing shows through it. -->
             <Border x:Name="RailBacking"
                     Width="190"
                     HorizontalAlignment="Left"
                     Background="{DynamicResource TitleBar}"
                     BorderBrush="{DynamicResource Border}"
-                    BorderThickness="0,0,1,0">
-                <TextBlock Text="{loc:Localized Settings.Rail.Note}"
-                           VerticalAlignment="Bottom"
-                           Margin="12,0,12,12"
-                           FontSize="{StaticResource CaptionFontSize}"
-                           Foreground="{DynamicResource TextSecondary}"
-                           TextWrapping="Wrap"
-                           IsHitTestVisible="False" />
-            </Border>
+                    BorderThickness="0,0,1,0" />
             <TabControl Classes="rail" TabStripPlacement="Left" SelectedIndex="{Binding SelectedTabIndex}">
-            <TabItem Classes="rail-item">
+            <TabItem Classes="rail-item"
+                     AutomationProperties.AutomationId="GeneralTab">
+                <TabItem.Header>
+                    <!-- The general category: the app-level facts that belong
+                         to neither appearance nor the trading surfaces. The
+                         rail mark is the sliders glyph beside the caption; the
+                         caption TextBlock keeps the tab key. -->
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}" VerticalAlignment="Center">
+                        <Grid Width="16" Height="16">
+                            <Path Stroke="{Binding $parent[TabItem].Foreground}"
+                                  StrokeThickness="1.5"
+                                  Data="M 2 4 H 14 M 2 8 H 14 M 2 12 H 14 M 5 2 V 6 M 11 6 V 10 M 6 10 V 14" />
+                        </Grid>
+                        <TextBlock Text="{loc:Localized Settings.Tab.General}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <!-- The updates card (T-267): the app-level update check and
+                     the auto-update loop moved out of Appearance — both are
+                     general settings, not theme choices. The draft/save
+                     contract is unchanged: only Save applies, the checker's
+                     and staging service's own streams pick the flips live. -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
+                    <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
+                        <Border Classes="section-card">
+                            <StackPanel Spacing="{StaticResource SpaceM}">
+                                <ToggleButton x:Name="UpdatesSectionToggle"
+                                              Classes="section-toggle"
+                                              IsChecked="True"
+                                              AutomationProperties.AutomationId="UpdatesSectionToggle">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
+                                            <Border Classes="section-tick" />
+                                            <TextBlock Classes="section-header"
+                                                       Text="{loc:Localized Settings.Section.Updates}" />
+                                        </StackPanel>
+                                        <Path Classes="section-chevron" Grid.Column="1" />
+                                    </Grid>
+                                </ToggleButton>
+                                <StackPanel x:Name="UpdatesSectionBody"
+                                            Spacing="{StaticResource SpaceM}"
+                                            IsVisible="{Binding #UpdatesSectionToggle.IsChecked}">
+                                    <Grid ColumnDefinitions="Auto,*"
+                                          ColumnSpacing="{StaticResource SpaceL}"
+                                          RowDefinitions="Auto,Auto"
+                                          RowSpacing="{StaticResource SpaceM}">
+                                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                                   Text="{loc:Localized Settings.UpdateCheck.Enable}"
+                                                   VerticalAlignment="Center" />
+                                        <CheckBox Grid.Row="0" Grid.Column="1"
+                                                  AutomationProperties.AutomationId="UpdateCheckEnabledCheckBox"
+                                                  IsChecked="{Binding IsUpdateCheckEnabled}"
+                                                  ToolTip.Tip="{loc:Localized Settings.UpdateCheck.Hint}"
+                                                  HorizontalAlignment="Left" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0"
+                                                   Text="{loc:Localized Update.Setting.Auto}"
+                                                   VerticalAlignment="Center" />
+                                        <StackPanel Grid.Row="1" Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="{StaticResource SpaceM}"
+                                                    HorizontalAlignment="Left">
+                                            <CheckBox AutomationProperties.AutomationId="AutoUpdateEnabledCheckBox"
+                                                      IsChecked="{Binding IsAutoUpdateEnabled}"
+                                                      ToolTip.Tip="{loc:Localized Update.Setting.Auto.Hint}"
+                                                      VerticalAlignment="Center" />
+                                            <ComboBox AutomationProperties.AutomationId="UpdateChannelComboBox"
+                                                      AutomationProperties.Name="{loc:Localized Update.Setting.Channel}"
+                                                      SelectedIndex="{Binding SelectedUpdateChannelIndex}"
+                                                      MinWidth="140"
+                                                      VerticalAlignment="Center"
+                                                      ToolTip.Tip="{loc:Localized Update.Setting.Channel.Hint}">
+                                                <ComboBoxItem Content="{loc:Localized Update.Setting.Channel.Stable}"
+                                                              AutomationProperties.AutomationId="UpdateChannelStableItem" />
+                                                <ComboBoxItem Content="{loc:Localized Update.Setting.Channel.Beta}"
+                                                              AutomationProperties.AutomationId="UpdateChannelBetaItem" />
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Classes="rail-item"
+                     AutomationProperties.AutomationId="AppearanceTab">
                 <TabItem.Header>
                     <!-- The rail item: the 16 px stroke mark beside the caption
                          (the approved variant A icons, T-222). The icon strokes
@@ -188,7 +264,7 @@
                      three compact cards fit (the T-222 bounds pin). The
                      scroll content carries the page inset (the T-169 gutter
                      included on every side). -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
                     <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
 
                         <!-- The appearance card: the theme pick (with the
@@ -217,7 +293,7 @@
                                             Spacing="{StaticResource SpaceM}"
                                             IsVisible="{Binding #AppearanceSectionToggle.IsChecked}">
 
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource SpaceL}" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="{StaticResource SpaceM}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource SpaceL}" RowDefinitions="Auto,Auto,Auto" RowSpacing="{StaticResource SpaceM}">
                         <TextBlock Grid.Row="0" Grid.Column="0"
                                    Text="{loc:Localized Settings.Theme}"
                                    VerticalAlignment="Center" />
@@ -289,59 +365,6 @@
                                           AutomationProperties.AutomationId="TimeFormatHours12Item" />
                         </ComboBox>
 
-                        <!-- The update check (T-213): the app-level awareness
-                             toggle rides the daily-use facts' card — the
-                             T-184 no-scroll pin bounds this page (63 px of
-                             slack at the default size), so a standalone
-                             Application card would not fit. The hint rides
-                             the checkbox's tooltip: the compact home's
-                             price. The draft/save contract is the same as
-                             every other selection here (only Save applies;
-                             the checker's own change stream picks the flip
-                             live). -->
-                        <TextBlock Grid.Row="3" Grid.Column="0"
-                                   Text="{loc:Localized Settings.UpdateCheck.Enable}"
-                                   VerticalAlignment="Center" />
-                        <CheckBox Grid.Row="3" Grid.Column="1"
-                                  AutomationProperties.AutomationId="UpdateCheckEnabledCheckBox"
-                                  IsChecked="{Binding IsUpdateCheckEnabled}"
-                                  ToolTip.Tip="{loc:Localized Settings.UpdateCheck.Hint}"
-                                  HorizontalAlignment="Left" />
-
-                        <!-- The auto-update loop (T-258): the same compact
-                             home as the check toggle — the T-184 no-scroll
-                             pin bounds this page, so the switch and its
-                             channel pick share one row (the checkbox drafts
-                             the off-default loop; the combo drafts the
-                             channel, stable by default). The hint rides the
-                             tooltips: the compact home's price. The
-                             draft/save contract is the same as every other
-                             selection here (only Save applies; the staging
-                             service's and the checker's own change streams
-                             pick the flips live). -->
-                        <TextBlock Grid.Row="4" Grid.Column="0"
-                                   Text="{loc:Localized Update.Setting.Auto}"
-                                   VerticalAlignment="Center" />
-                        <StackPanel Grid.Row="4" Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    Spacing="{StaticResource SpaceM}"
-                                    HorizontalAlignment="Left">
-                            <CheckBox AutomationProperties.AutomationId="AutoUpdateEnabledCheckBox"
-                                      IsChecked="{Binding IsAutoUpdateEnabled}"
-                                      ToolTip.Tip="{loc:Localized Update.Setting.Auto.Hint}"
-                                      VerticalAlignment="Center" />
-                            <ComboBox AutomationProperties.AutomationId="UpdateChannelComboBox"
-                                      AutomationProperties.Name="{loc:Localized Update.Setting.Channel}"
-                                      SelectedIndex="{Binding SelectedUpdateChannelIndex}"
-                                      MinWidth="140"
-                                      VerticalAlignment="Center"
-                                      ToolTip.Tip="{loc:Localized Update.Setting.Channel.Hint}">
-                                <ComboBoxItem Content="{loc:Localized Update.Setting.Channel.Stable}"
-                                              AutomationProperties.AutomationId="UpdateChannelStableItem" />
-                                <ComboBoxItem Content="{loc:Localized Update.Setting.Channel.Beta}"
-                                              AutomationProperties.AutomationId="UpdateChannelBetaItem" />
-                            </ComboBox>
-                        </StackPanel>
                     </Grid>
                             </StackPanel>
                         </StackPanel>
@@ -444,7 +467,8 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Classes="rail-item">
+            <TabItem Classes="rail-item"
+                     AutomationProperties.AutomationId="IndicatorsTab">
                 <TabItem.Header>
                     <!-- The rail item's mark: the stroke chart line beside the
                          caption; the caption keeps the tab key. -->
@@ -461,7 +485,7 @@
                 <!-- The indicator page: one section card — the compact header
                      replaces the T-169 bare caption — and the body scroll rides
                      only as the small machines' safety net (the T-184 pin). -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
                     <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
                         <Border Classes="section-card">
                             <StackPanel Spacing="{StaticResource SpaceM}">
@@ -699,7 +723,8 @@
                  — merged tabs must never let one section hide the other.
                  Each long list still scrolls its own viewport; the merged
                  tab's body scrolls as one for small machines. -->
-            <TabItem Classes="rail-item">
+            <TabItem Classes="rail-item"
+                     AutomationProperties.AutomationId="IntegrationsTab">
                 <TabItem.Header>
                     <!-- The rail item's mark: the stroke plug beside the
                          caption; the caption keeps the tab key. -->
@@ -720,7 +745,7 @@
                      of the viewport's right edge — the verdict messages and
                      the hint texts never sit under the bar. Every scroll
                      content in the window carries the same shape. -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
                     <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
                         <Border Classes="section-card">
                             <StackPanel Spacing="{StaticResource SpaceM}">
@@ -1360,7 +1385,8 @@
                  pairs lists keep a fixed-height viewport (their own
                  scrollbars, the original discipline) so the merged tab's
                  body scrolls as one. -->
-            <TabItem Classes="rail-item">
+            <TabItem Classes="rail-item"
+                     AutomationProperties.AutomationId="WorkspaceTab">
                 <TabItem.Header>
                     <!-- The rail item's mark: the stroke workspace grid beside
                          the caption; the caption keeps the tab key. -->
@@ -1378,7 +1404,7 @@
                      scrollbar carries the same right gutter as every
                      scroll content (T-169) - the gesture boxes never
                      sit under the scrollbar's strip. -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
                     <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
                         <Border Classes="section-card">
                             <StackPanel Spacing="{StaticResource SpaceM}">
@@ -1587,7 +1613,8 @@
                  over the T-184 no-scroll contract), so every channel card
                  rides collapsed by default — the tab opens as the six-channel
                  picker, the user unfolds the channel they own. -->
-            <TabItem Classes="rail-item">
+            <TabItem Classes="rail-item"
+                     AutomationProperties.AutomationId="NotificationsTab">
                 <TabItem.Header>
                     <!-- The rail item's mark: the stroke bell beside the
                          caption; the caption keeps the tab key. -->
@@ -1601,7 +1628,7 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,0,16">
                     <StackPanel Spacing="{StaticResource SpaceL}" Margin="{StaticResource InsetL}">
                         <Border Classes="section-card">
                             <StackPanel Spacing="{StaticResource SpaceM}">

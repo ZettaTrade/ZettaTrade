@@ -93,29 +93,42 @@
             <Setter Property="Foreground" Value="{DynamicResource Error}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+
+        <!-- The ticket's quiet group captions (T-267): ORDER / PRICE /
+             OPTIONS / SUMMARY split the flat form into scannable bands.
+             The tracked caption voice matches the settings section headers,
+             but the ticket keeps its own compact margin so the grouping
+             never inflates the dialog. -->
+        <Style Selector="TextBlock.ticket-group">
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
     </Window.Styles>
 
     <StackPanel Margin="{StaticResource InsetL}" Spacing="{StaticResource SpaceM}">
-        <!-- Header: the localized title plus the live active-exchange name —
-             the dialog's price/context source; mirrors the status-bar chip
-             and follows toolbar switches while the dialog is open. The
-             TESTNET badge (T-127) appears beside it only while the traded
-             surface rides the testnet lane (the same lane stream the
-             status-bar chip resolves). -->
-        <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
-            <TextBlock VerticalAlignment="Center">
-                <Run Text="{loc:Localized NewOrder.Title}" />
-                <Run Text=" — " />
-                <Run Text="{Binding ActiveExchangeName}" />
-            </TextBlock>
+        <!-- The ticket's first band (T-267): the ORDER caption and the
+             TESTNET badge (T-127) share one row. The old "New Order —
+             venue" header repeated the window title; the venue context
+             lives in the status bar and the confirmation. The badge stays
+             only while the traded surface rides the testnet lane (the same
+             lane stream the status-bar chip resolves). -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Classes="ticket-group"
+                       Text="{loc:Localized NewOrder.Group.Order}"
+                       VerticalAlignment="Center" />
             <Border Classes="chip"
+                    Grid.Column="1"
                     VerticalAlignment="Center"
                     IsVisible="{Binding IsTestnetLane}"
                     ToolTip.Tip="{loc:Localized Exchange.TestnetBadge.Tooltip}"
                     Classes.testnet="{Binding IsTestnetLane}">
                 <TextBlock Text="{loc:Localized Exchange.TestnetBadge}" />
             </Border>
-        </StackPanel>
+        </Grid>
 
         <!-- Symbol: free-form normalized BASE/QUOTE text with adapter-driven
              suggestions; symbol-list failure simply leaves the field without
@@ -141,12 +154,14 @@
                     Classes="side buy"
                     Classes.selected="{Binding IsBuySide}"
                     Content="{loc:Localized Order.Buy}"
-                    Command="{Binding SelectBuySideCommand}" />
+                    Command="{Binding SelectBuySideCommand}"
+                    HorizontalAlignment="Stretch" />
             <Button Grid.Column="1"
                     Classes="side sell"
                     Classes.selected="{Binding IsSellSide}"
                     Content="{loc:Localized Order.Sell}"
-                    Command="{Binding SelectSellSideCommand}" />
+                    Command="{Binding SelectSellSideCommand}"
+                    HorizontalAlignment="Stretch" />
         </Grid>
 
         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource SpaceM}" RowSpacing="{StaticResource SpaceXs}">
@@ -205,23 +220,27 @@
             </ComboBoxItem>
         </ComboBox>
 
-        <!-- Limit price: limit and stop-limit orders; in the OCO mode the
-             SAME field prices the take-profit leg, in the bracket mode the
-             entry itself (a limit entry only), so its caption follows the
-             mode. Both captions are static localized strings — the
-             caption FOLLOWS via visibility, never a view model property;
-             the unit hint (T-156) rides the parsed symbol's quote asset.
-             The parse refusal renders inline (T-156) and hides with the
-             row itself. -->
-        <TextBlock IsVisible="{Binding IsPlainPriceCaption}">
+        <!-- The PRICE band (T-267): its caption shows only while the
+             selected shape prices something. Limit price: limit and
+             stop-limit orders; in the OCO mode the SAME field prices the
+             take-profit leg, in the bracket mode the entry itself (a limit
+             entry only), so its caption follows the mode. The captions
+             hide with their fields (the market order carries none of
+             them); the unit hint (T-156) rides the parsed symbol's quote
+             asset. The parse refusal renders inline (T-156) and hides with
+             the row itself. -->
+        <TextBlock Classes="ticket-group"
+                   Text="{loc:Localized NewOrder.Group.Price}"
+                   IsVisible="{Binding IsPriceGroupVisible}" />
+        <TextBlock IsVisible="{Binding IsPlainPriceCaptionVisible}">
             <Run Text="{loc:Localized NewOrder.Price}" />
             <Run Text="{Binding PriceUnitHint, Mode=OneWay}" />
         </TextBlock>
-        <TextBlock IsVisible="{Binding IsOcoMode}">
+        <TextBlock IsVisible="{Binding IsOcoLimitCaptionVisible}">
             <Run Text="{loc:Localized NewOrder.OcoLimitPrice}" />
             <Run Text="{Binding PriceUnitHint, Mode=OneWay}" />
         </TextBlock>
-        <TextBlock IsVisible="{Binding IsBracketMode}">
+        <TextBlock IsVisible="{Binding IsBracketEntryPriceCaptionVisible}">
             <Run Text="{loc:Localized NewOrder.BracketEntryPrice}" />
             <Run Text="{Binding PriceUnitHint, Mode=OneWay}" />
         </TextBlock>
@@ -252,9 +271,9 @@
              trigger — the caption follows (the stop-loss label for the
              leg modes). -->
         <TextBlock Text="{loc:Localized NewOrder.TriggerPrice}"
-                   IsVisible="{Binding !IsOcoStopTriggerCaption}" />
+                   IsVisible="{Binding IsPlainTriggerCaptionVisible}" />
         <TextBlock Text="{loc:Localized NewOrder.OcoStopTrigger}"
-                   IsVisible="{Binding IsOcoStopTriggerCaption}" />
+                   IsVisible="{Binding IsOcoStopTriggerCaptionVisible}" />
         <TextBox Text="{Binding StopTriggerInput}"
                  FontFamily="{StaticResource NumericFont}"
                  PlaceholderText="49000"
@@ -295,12 +314,15 @@
                    TextWrapping="Wrap"
                    Foreground="{DynamicResource TextSecondary}" />
 
-        <!-- The execution flags row (T-191): the plain single-order modes
-             only. Post-only applies to a plain limit (the maker-only
-             contract); reduce-only applies while the adapter holds an
-             opposite-side position for the symbol — both gates own the
-             honest disabled state, and the adapter still owns the strict
-             contract at placement. -->
+        <!-- The OPTIONS band (T-267): the execution flags. Post-only
+             applies to a plain limit (the maker-only contract);
+             reduce-only applies while the adapter holds an opposite-side
+             position for the symbol — both gates own the honest disabled
+             state, and the adapter still owns the strict contract at
+             placement. -->
+        <TextBlock Classes="ticket-group"
+                   Text="{loc:Localized NewOrder.Group.Options}"
+                   IsVisible="{Binding IsOptionsGroupVisible}" />
         <StackPanel Orientation="Horizontal"
                     Spacing="{StaticResource SpaceXs}"
                     IsVisible="{Binding IsFlagsRowVisible}">
@@ -311,18 +333,6 @@
                       IsChecked="{Binding IsReduceOnly}"
                       IsEnabled="{Binding IsReduceOnlyEnabled}" />
         </StackPanel>
-
-        <!-- Fee estimate (T-080): one line per leg the ticket would place,
-             each naming the maker/taker role and the schedule-priced
-             commission — a missing schedule or incomplete inputs render the
-             localized dash, never a fabricated zero. -->
-        <ItemsControl ItemsSource="{Binding FeeEstimates}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding}" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
 
         <!-- The quick-size card (T-234): the sizer group rides the settings'
              card voice — the tick-and-caption header over the preset chips.
@@ -392,6 +402,22 @@
                            TextWrapping="Wrap" />
             </StackPanel>
         </Border>
+
+        <!-- The SUMMARY band (T-267): the cost estimate, the blocking
+             banners, the flow failure and the confirm strip. Fee estimate
+             (T-080): one line per leg the ticket would place, each naming
+             the maker/taker role and the schedule-priced commission — a
+             missing schedule or incomplete inputs render the localized
+             dash, never a fabricated zero. -->
+        <TextBlock Classes="ticket-group"
+                   Text="{loc:Localized NewOrder.Group.Summary}" />
+        <ItemsControl ItemsSource="{Binding FeeEstimates}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <!-- The daily loss governor's banner (T-189): the honest blocked
              state with its reset beside it. A display fact only — the

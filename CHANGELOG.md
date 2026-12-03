@@ -1,3 +1,38 @@
+## [0.2.25] - 2026-12-03
+
+Build of board task T-267 (branch `feat/ui-quick-fixes`): phase 0 of the
+UI declutter — the quick fixes across settings, the trade tape, the order
+ticket, the positions/statistics windows and the status bar.
+
+### Changed
+- Settings: the app-level update check and auto-update loop moved out of
+  Appearance into a new General rail tab; the rail's bottom note is gone;
+  every page keeps a bottom clearance above the pinned footer.
+- Trade tape: the whale threshold now lives in a flyout behind the
+  header's filter mark (an active dot speaks the filtering state), and
+  Clear is an icon action — the whole head fits the 160 px minimum
+  column.
+- Order ticket: the price and trigger captions hide with their fields, so
+  a market ticket carries no dangling caption; the Buy/Sell segments
+  stretch across both halves; the repeated "New Order — venue" header is
+  replaced by ORDER/PRICE/OPTIONS/SUMMARY band captions (the TESTNET
+  badge stays).
+- Positions and statistics: compact tab captions and a shared empty-state
+  treatment; the statistics bucket tables hide while no trades are booked.
+- Status bar: the data-venue picker and the traded venue are labelled
+  Data and Trade, so the two exchange names no longer read as duplicates.
+
+### Fixed
+- Settings section headers no longer paint the Fluent checked fill: the
+  card toggle restates the quiet background on the template's own content
+  presenter, and the pointer/press tints land on that same part.
+
+### Added
+- The en+ru catalog keys for the General tab, the updates card, the
+  status-bar venue labels and the whale-filter flyout hint.
+- Tests for the caption-visibility matrix, the whale filter's active
+  state, the six-tab rail, the updates card and the template-part fill.
+
 ## [0.2.24] - 2026-11-16
 
 Build of board task T-253 (branch `feat/venue-spread`): the cross-venue

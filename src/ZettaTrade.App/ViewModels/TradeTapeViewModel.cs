@@ -84,8 +84,17 @@ public sealed class TradeTapeViewModel : ReactiveObject, IAsyncInitializable
     public decimal WhaleThreshold
     {
         get => _whaleThreshold;
-        private set => this.RaiseAndSetIfChanged(ref _whaleThreshold, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _whaleThreshold, value);
+            this.RaisePropertyChanged(nameof(IsWhaleFilterActive));
+        }
     }
+
+    /// <summary>Whether the whale gate currently filters the stream: the
+    /// header's filter mark answers with its active dot while a positive
+    /// threshold is in force, so a collapsed flyout never hides the fact.</summary>
+    public bool IsWhaleFilterActive => _whaleThreshold > 0m;
 
     private string _whaleThresholdText = "0";
 

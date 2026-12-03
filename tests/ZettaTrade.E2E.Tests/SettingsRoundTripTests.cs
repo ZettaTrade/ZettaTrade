@@ -30,16 +30,22 @@ public sealed class SettingsRoundTripTests
         var settings = _app.FindTopLevelWindowById("SettingsWindow");
         settings.Should().NotBeNull("the hotkey opens the settings dialog");
 
-        var combo = _app.FindDescendantById(settings!, "TimeFormatComboBox");
-        combo.Should().NotBeNull("the chart clock format row renders");
-        combo!.Patterns.ExpandCollapse.Pattern.Expand();
+        // T-267 moved the default to the rail's first category (General) and
+        // put the update check on that page, so the round-trip flips a
+        // control of the default page itself. The rail walk across all six
+        // categories is the headless rail test's job; this test only proves
+        // that the first category is open and that Save persists.
+        var generalTab = _app.FindDescendantById(settings!, "GeneralTab");
+        generalTab.Should().NotBeNull("the rail's first category renders");
+        generalTab!.Patterns.SelectionItem.IsSupported.Should().BeTrue(
+            "a rail tab exposes the selection item pattern");
+        generalTab.Patterns.SelectionItem.Pattern.IsSelected.Value.Should().BeTrue(
+            "the dialog opens on the first category — General, not appearance");
 
-        // The open combo's rows render in their own popup surface; the
-        // row's AutomationId finds it across every open one, and the click
-        // is the user's pick (it commits the choice and closes the popup).
-        var hours12 = _app.FindElementEverywhere("TimeFormatHours12Item");
-        hours12.Should().NotBeNull("the 12-hour row renders in the open combo");
-        hours12!.Click();
+        var updateCheck = _app.FindDescendantById(settings!, "UpdateCheckEnabledCheckBox");
+        updateCheck.Should().NotBeNull(
+            "the updates card renders on the default page without a rail click");
+        updateCheck!.Click();
 
         var save = _app.FindDescendantById(settings!, "SaveButton");
         save.Should().NotBeNull("the save route is the dialog's only persistence");
@@ -49,7 +55,7 @@ public sealed class SettingsRoundTripTests
 
         var settingsJson = File.ReadAllText(Path.Combine(_app.SandboxDir, "config", "appsettings.json"));
         settingsJson.Should().Contain(
-            "\"ChartUse12HourClock\": true",
-            "the flipped clock format persisted into the settings store");
+            "\"UpdateCheck\": false",
+            "the flipped update check persisted into the settings store");
     }
 }

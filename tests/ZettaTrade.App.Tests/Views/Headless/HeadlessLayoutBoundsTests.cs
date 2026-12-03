@@ -108,18 +108,18 @@ public sealed class HeadlessLayoutBoundsTests
         {
             await HeadlessWorld.OnUi(() =>
             {
-                // The T-145 fold: five tab headers ride the strip — the
-                // six-tab fixed frame is retired and the Notifications tab
-                // stands (T-260). Each header re-inks from its own key, so
-                // the count and the catalog agree.
+                // The T-145/T-267 fold: six tab headers ride the strip —
+                // General stands beside the five category tabs. Each header
+                // re-inks from its own key, so the count and the catalog
+                // agree.
                 var tabs = HeadlessWorld.Descendants<TabItem>(window).ToList();
-                tabs.Should().HaveCount(5, "the folded strip carries exactly five tabs");
+                tabs.Should().HaveCount(6, "the folded strip carries exactly six tabs");
                 foreach (var (tab, key) in tabs.Zip(
                              new[]
                              {
-                                 "Settings.Tab.Appearance", "Settings.Tab.Indicators",
-                                 "Settings.Tab.Integrations", "Settings.Tab.Workspace",
-                                 "Settings.Tab.Notifications",
+                                 "Settings.Tab.General", "Settings.Tab.Appearance",
+                                 "Settings.Tab.Indicators", "Settings.Tab.Integrations",
+                                 "Settings.Tab.Workspace", "Settings.Tab.Notifications",
                              }))
                 {
                     var expected = LocalizationManager.Instance.GetString(key);
@@ -175,9 +175,9 @@ public sealed class HeadlessLayoutBoundsTests
         {
             foreach (var key in new[]
                      {
-                         "Settings.Tab.Appearance", "Settings.Tab.Indicators",
-                         "Settings.Tab.Integrations", "Settings.Tab.Workspace",
-                         "Settings.Tab.Notifications",
+                         "Settings.Tab.General", "Settings.Tab.Appearance",
+                         "Settings.Tab.Indicators", "Settings.Tab.Integrations",
+                         "Settings.Tab.Workspace", "Settings.Tab.Notifications",
                      })
             {
                 await SelectTabAsync(window, key);
@@ -218,7 +218,7 @@ public sealed class HeadlessLayoutBoundsTests
             await HeadlessWorld.OnUi(() =>
             {
                 var tabs = HeadlessWorld.Descendants<TabItem>(window).ToList();
-                tabs.Should().HaveCount(5, "the rail carries the five categories");
+                tabs.Should().HaveCount(6, "the rail carries the six categories");
                 tabs[0].IsSelected.Should().BeTrue("the window opens on the first category");
 
                 tabs[0].Focus();
@@ -262,16 +262,15 @@ public sealed class HeadlessLayoutBoundsTests
 
     /// <summary>
     /// The T-223 fold fact: every page's card headers are real toggles —
-    /// the five approved defaults open (the appearance card, the
-    /// indicators page's only card, the Telegram card, MCP, pairs), twelve
-    /// collapsed — and flipping one unfolds its body: the one-way
-    /// IsChecked binding drives the body's visibility while the checked
-    /// style rotates the chevron down. The walk rides the pages: the
-    /// TabControl materializes one page's content at a time, so the
-    /// seventeen toggles exist page by page (3 + 1 + 6 + 5 + 2 across the
-    /// five pages; the Telegram card riding since T-260, the Discord,
-    /// Slack and ntfy webhook cards since T-261, the Matrix and email
-    /// cards since T-262).
+    /// the approved defaults open (the updates card, the appearance card,
+    /// the indicators page's only card, MCP, pairs), the rest collapsed —
+    /// and flipping one unfolds its body: the one-way IsChecked binding
+    /// drives the body's visibility while the checked style rotates the
+    /// chevron down. The walk rides the pages: the TabControl materializes
+    /// one page's content at a time, so the eighteen toggles exist page by
+    /// page (1 + 3 + 1 + 6 + 5 + 2 across the six pages; the Telegram card
+    /// riding since T-260, the Discord, Slack and ntfy webhook cards since
+    /// T-261, the Matrix and email cards since T-262).
     /// </summary>
     [Fact]
     public async Task TheSectionToggles_FoldTheCards()
@@ -282,6 +281,9 @@ public sealed class HeadlessLayoutBoundsTests
         {
             var defaults = new (string Key, string[] Open, string[] Collapsed)[]
             {
+                ("Settings.Tab.General",
+                    new[] { "UpdatesSectionToggle" },
+                    Array.Empty<string>()),
                 ("Settings.Tab.Appearance",
                     new[] { "AppearanceSectionToggle" },
                     new[] { "ThemesFolderSectionToggle", "WizardSectionToggle" }),
@@ -325,7 +327,7 @@ public sealed class HeadlessLayoutBoundsTests
                 });
             }
 
-            total.Should().Be(17, "every card header folds: the pages materialize seventeen toggles together");
+            total.Should().Be(18, "every card header folds: the pages materialize eighteen toggles together");
 
             // The fold itself: the appearance page's theme-folder card opens
             // collapsed, so the flip makes the whole mechanics measurable —

@@ -270,7 +270,7 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-264 Backtest replay reads signals while the feed runs (the perf sweep 2026-11-15) | feat/backtest-replay | done | - |
 | T-265 Backtest load assembles the walk-back pages in one pass (the perf sweep 2026-11-15) | feat/zt-backtest-load | done | - |
 | T-266 UpdateStage venue-consent fact: the order-sensitive timing flake (filed 2026-11-15) | feat/update-consent-flake | done | T-258 |
-| T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | planned | - |
+| T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | done | - |
 | T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | planned | T-267 |
 | T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | planned | T-268 |
 
@@ -415,35 +415,6 @@ peer-level controls, rare actions always visible, noisy defaults, and no respons
 The work splits into three sequential tasks so each lands as a small diff: phase 0 removes
 outright defects and overflow, phase 1 restructures the workspace, phase 2 tunes the system.
 Rows start `planned`; phase 0 is the recommended first cut.
-
----
-
-## T-267 — UI declutter phase 0: quick fixes
-
-- **Branch:** `feat/ui-quick-fixes` off `develop` (queued 2026-12-03, the UI review).
-- **Origin:** defects that break or crowd the shell today; none of them needs a new layout.
-- **What:**
-  - Settings: an expanded section card paints its header as a filled accent bar — likely the
-    checked `ToggleButton` template leaking through `SectionCards.axaml`; restore the quiet
-    header. Drop the rail meta-note ("Sections collapse; long lists scroll…") and add bottom
-    padding so the last card clears the pinned footer. Move "Check for updates" and
-    "Auto-update" out of Appearance into a General section.
-  - Trade tape: the whale-filter header overflows the 160 px minimum and `Clear` lands outside the
-    column. Move the filter behind an icon/flyout and keep `Clear` inside the header; verify at
-    160, 200 and 240 px.
-  - New order: the price and trigger captions render while their fields are hidden
-    (`IsPlainPriceCaption` vs `IsPriceRequired` in `NewOrderDialogViewModel`); tie every caption to
-    field visibility. Stretch Buy/Sell to half width each, drop the venue subtitle that repeats
-    the window title, and group the ticket as Order / Price / Options / Summary.
-  - Positions and statistics: one tab typography, empty states instead of zero-filled tables,
-    date pickers instead of the three plain "day month year" fields.
-  - Status bar: two adjacent "Bybit" chips are ambiguous; label them Data and Trade, or merge.
-- **Scope:** the settings, ticket, positions, statistics and main-window views plus their view
-  models; resx en+ru; view-model tests.
-- **Acceptance:** no horizontal overflow at 1280x800 and 1024x600; no caption without a field; one
-  filled primary action per dialog; icon-only controls carry accessible names; gate passes.
-- **Tests:** the ticket visibility matrix (market/limit/stop/oco/bracket), the settings-card
-  expansion state, resx parity via the gate.
 
 ---
 

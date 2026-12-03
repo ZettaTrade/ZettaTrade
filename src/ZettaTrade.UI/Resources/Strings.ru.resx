@@ -132,20 +132,23 @@
   <data name="Settings.Title" xml:space="preserve">
     <value>Настройки</value>
   </data>
+  <data name="Settings.Tab.General" xml:space="preserve">
+    <value>Общие</value>
+  </data>
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>Оформление</value>
   </data>
   <data name="Settings.Section.Appearance" xml:space="preserve">
     <value>ОФОРМЛЕНИЕ</value>
   </data>
+  <data name="Settings.Section.Updates" xml:space="preserve">
+    <value>ОБНОВЛЕНИЯ</value>
+  </data>
   <data name="Settings.Section.ThemesFolder" xml:space="preserve">
     <value>ПАПКА ТЕМ</value>
   </data>
   <data name="Settings.Section.Wizard" xml:space="preserve">
     <value>МАСТЕР ПЕРВОГО ЗАПУСКА</value>
-  </data>
-  <data name="Settings.Rail.Note" xml:space="preserve">
-    <value>Секции сворачиваются; длинные списки прокручиваются внутри своих областей — само окно настроек не прокручивается.</value>
   </data>
   <data name="Settings.Tab.Indicators" xml:space="preserve">
     <value>Индикаторы</value>
@@ -542,6 +545,12 @@
   </data>
   <data name="Status.ExchangePicker" xml:space="preserve">
     <value>Активная биржа</value>
+  </data>
+  <data name="Status.DataVenue" xml:space="preserve">
+    <value>Данные</value>
+  </data>
+  <data name="Status.TradeVenue" xml:space="preserve">
+    <value>Торговля</value>
   </data>
   <data name="Status.ExchangeFallback" xml:space="preserve">
     <value>Сохранённая биржа недоступна — продолжаем на бирже по умолчанию</value>
@@ -1193,6 +1202,18 @@
   </data>
   <data name="NewOrder.Title" xml:space="preserve">
     <value>Новый ордер</value>
+  </data>
+  <data name="NewOrder.Group.Order" xml:space="preserve">
+    <value>ЗАЯВКА</value>
+  </data>
+  <data name="NewOrder.Group.Price" xml:space="preserve">
+    <value>ЦЕНА</value>
+  </data>
+  <data name="NewOrder.Group.Options" xml:space="preserve">
+    <value>ПАРАМЕТРЫ</value>
+  </data>
+  <data name="NewOrder.Group.Summary" xml:space="preserve">
+    <value>ИТОГ</value>
   </data>
   <data name="NewOrder.Symbol" xml:space="preserve">
     <value>Инструмент</value>
@@ -2009,6 +2030,9 @@
   </data>
   <data name="Tape.WhaleA11y" xml:space="preserve">
     <value>Порог объёма фильтра крупных сделок</value>
+  </data>
+  <data name="Tape.WhaleHint" xml:space="preserve">
+    <value>Только сделки с объёмом не ниже порога; 0 — показывать все.</value>
   </data>
   <data name="Tape.Liquidations.Title" xml:space="preserve">
     <value>Ликвидации</value>

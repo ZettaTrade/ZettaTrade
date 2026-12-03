@@ -340,6 +340,8 @@ public sealed class NewOrderDialogViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(BracketEntryKindIndex));
             this.RaisePropertyChanged(nameof(IsBracketEntryLimit));
             this.RaisePropertyChanged(nameof(IsPriceRequired));
+            this.RaisePropertyChanged(nameof(IsPriceGroupVisible));
+            this.RaisePropertyChanged(nameof(IsBracketEntryPriceCaptionVisible));
             this.RaisePropertyChanged(nameof(IsPriceErrorVisible));
         }
     }
@@ -403,6 +405,13 @@ public sealed class NewOrderDialogViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(IsBracketTakeProfitErrorVisible));
             this.RaisePropertyChanged(nameof(IsPlainPriceCaption));
             this.RaisePropertyChanged(nameof(IsOcoStopTriggerCaption));
+            this.RaisePropertyChanged(nameof(IsPriceGroupVisible));
+            this.RaisePropertyChanged(nameof(IsOptionsGroupVisible));
+            this.RaisePropertyChanged(nameof(IsPlainPriceCaptionVisible));
+            this.RaisePropertyChanged(nameof(IsOcoLimitCaptionVisible));
+            this.RaisePropertyChanged(nameof(IsBracketEntryPriceCaptionVisible));
+            this.RaisePropertyChanged(nameof(IsPlainTriggerCaptionVisible));
+            this.RaisePropertyChanged(nameof(IsOcoStopTriggerCaptionVisible));
             this.RaisePropertyChanged(nameof(IsPriceErrorVisible));
             this.RaisePropertyChanged(nameof(IsTriggerErrorVisible));
             this.RaisePropertyChanged(nameof(IsTrailErrorVisible));
@@ -508,6 +517,38 @@ public sealed class NewOrderDialogViewModel : ReactiveObject, IDisposable
     /// label: the OCO pair and the bracket share the same stop-leg
     /// semantics.</summary>
     public bool IsOcoStopTriggerCaption => IsOcoMode || IsBracketMode;
+
+    /// <summary>Whether the ticket's price band carries any field (T-267):
+    /// a market order has no price, trigger or trail row, so the band
+    /// caption hides with them.</summary>
+    public bool IsPriceGroupVisible => IsPriceRequired || IsTriggerVisible || IsTrailVisible;
+
+    /// <summary>Whether the ticket's options band carries the execution
+    /// flags (T-267): the OCO pair and the bracket shape hide the band;
+    /// their sizer card speaks for itself.</summary>
+    public bool IsOptionsGroupVisible => IsFlagsRowVisible;
+
+    /// <summary>Whether the plain limit-price caption belongs to the
+    /// visible ticket (T-267): a market order carries no price field, so
+    /// its caption hides with the row instead of floating over the next
+    /// control.</summary>
+    public bool IsPlainPriceCaptionVisible => IsPlainPriceCaption && IsPriceRequired;
+
+    /// <summary>Whether the OCO take-profit caption belongs to the visible
+    /// ticket (T-267): the price row exists only while the mode prices it.</summary>
+    public bool IsOcoLimitCaptionVisible => IsOcoMode && IsPriceRequired;
+
+    /// <summary>Whether the bracket entry-price caption belongs to the
+    /// visible ticket (T-267): a market entry carries no entry-price row.</summary>
+    public bool IsBracketEntryPriceCaptionVisible => IsBracketMode && IsPriceRequired;
+
+    /// <summary>Whether the plain trigger caption belongs to the visible
+    /// ticket (T-267): the caption follows its field's own row.</summary>
+    public bool IsPlainTriggerCaptionVisible => IsTriggerVisible && !IsOcoStopTriggerCaption;
+
+    /// <summary>Whether the stop-loss leg's trigger caption belongs to the
+    /// visible ticket (T-267): the caption follows its field's own row.</summary>
+    public bool IsOcoStopTriggerCaptionVisible => IsTriggerVisible && IsOcoStopTriggerCaption;
 
     /// <summary>Whether the price field's inline error applies to the
     /// visible ticket (T-156): the line hides with its own row, so a type
