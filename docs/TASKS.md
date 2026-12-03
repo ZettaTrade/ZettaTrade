@@ -270,6 +270,9 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-264 Backtest replay reads signals while the feed runs (the perf sweep 2026-11-15) | feat/backtest-replay | done | - |
 | T-265 Backtest load assembles the walk-back pages in one pass (the perf sweep 2026-11-15) | feat/zt-backtest-load | done | - |
 | T-266 UpdateStage venue-consent fact: the order-sensitive timing flake (filed 2026-11-15) | feat/update-consent-flake | done | T-258 |
+| T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | planned | - |
+| T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | planned | T-267 |
+| T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | planned | T-268 |
 
 ## Code review 2026-11-04 — findings index (source of T-046…T-062)
 
@@ -400,5 +403,108 @@ no-middleman canon. The messenger sinks stay free (the user's call). All rows st
 the human prioritizes the lanes.
 
 ---
+
+## UI declutter 2026-12-03 — designer review (source of T-267…T-269)
+
+The user's ask: a UI-designer pass over the running app, because the interface feels overloaded.
+The review inspected the live workspace at the persisted layout, the settings window, the order
+ticket, the positions and statistics windows, and cross-checked the XAML against the Livery
+tokens. Verdict: the foundation is sound — tokens, the panel-header/section-card grammar, a quiet
+status bar, the Notifications settings page — and the overload is compositional: too many
+peer-level controls, rare actions always visible, noisy defaults, and no responsive breakpoints.
+The work splits into three sequential tasks so each lands as a small diff: phase 0 removes
+outright defects and overflow, phase 1 restructures the workspace, phase 2 tunes the system.
+Rows start `planned`; phase 0 is the recommended first cut.
+
+---
+
+## T-267 — UI declutter phase 0: quick fixes
+
+- **Branch:** `feat/ui-quick-fixes` off `develop` (queued 2026-12-03, the UI review).
+- **Origin:** defects that break or crowd the shell today; none of them needs a new layout.
+- **What:**
+  - Settings: an expanded section card paints its header as a filled accent bar — likely the
+    checked `ToggleButton` template leaking through `SectionCards.axaml`; restore the quiet
+    header. Drop the rail meta-note ("Sections collapse; long lists scroll…") and add bottom
+    padding so the last card clears the pinned footer. Move "Check for updates" and
+    "Auto-update" out of Appearance into a General section.
+  - Trade tape: the whale-filter header overflows the 160 px minimum and `Clear` lands outside the
+    column. Move the filter behind an icon/flyout and keep `Clear` inside the header; verify at
+    160, 200 and 240 px.
+  - New order: the price and trigger captions render while their fields are hidden
+    (`IsPlainPriceCaption` vs `IsPriceRequired` in `NewOrderDialogViewModel`); tie every caption to
+    field visibility. Stretch Buy/Sell to half width each, drop the venue subtitle that repeats
+    the window title, and group the ticket as Order / Price / Options / Summary.
+  - Positions and statistics: one tab typography, empty states instead of zero-filled tables,
+    date pickers instead of the three plain "day month year" fields.
+  - Status bar: two adjacent "Bybit" chips are ambiguous; label them Data and Trade, or merge.
+- **Scope:** the settings, ticket, positions, statistics and main-window views plus their view
+  models; resx en+ru; view-model tests.
+- **Acceptance:** no horizontal overflow at 1280x800 and 1024x600; no caption without a field; one
+  filled primary action per dialog; icon-only controls carry accessible names; gate passes.
+- **Tests:** the ticket visibility matrix (market/limit/stop/oco/bracket), the settings-card
+  expansion state, resx parity via the gate.
+
+---
+
+## T-268 — UI declutter phase 1: workspace
+
+- **Branch:** `feat/workspace-declutter` off `develop` (queued 2026-12-03, the UI review; after
+  T-267).
+- **Origin:** the chart header carries about 20 controls in up to three wrapped rows (~227 px, 18%
+  of a 900 px window); all five overlays default on; the signal rail defaults to 228 px; watchlist
+  rows are ~80 px; the order book stacks the ladder with a cumulative depth chart; fixed columns
+  leave ~390 px of chart at 1280 and ~130 px at the 1024 minimum.
+- **What:**
+  - Chart header: a compact symbol chip that opens the Ctrl+K palette, last price with change,
+    timeframe, a Chart menu (type/scale), `Overlays · N`, and an overflow menu (export, templates,
+    compare); drawing tools collapse into one compact row or a flyout.
+  - Overlays: fresh profiles default to candles + VWAP; volume profile, session opens/range/shading
+    start off; the minutes field shows only with Sessions on and carries a label. A one-time
+    migration flips stored values only when they still equal the old defaults, so explicit choices
+    survive.
+  - Signal rail: default collapsed to a `Signals · N` row; expanding shows the latest reading per
+    strategy with a non-flat filter.
+  - Watchlist: 48–56 px rows, right-aligned tabular numerics, one toolbar (list picker, add,
+    overflow); list management moves to Settings → Workspace; sparklines 48x16.
+  - Order book: the cumulative depth chart becomes a tab or a collapsible section; the ladder keeps
+    the height.
+  - Responsive breakpoints: below 1400 px the tape and watchlist become tabs; the AI column becomes
+    a drawer; the chart keeps at least 60% of the workspace at 1280.
+- **Scope:** the main window, chart/book/watchlist/tape panels, their view models, `UiSettingsKeys`
+  defaults and the one-time migration, resx en+ru, tests.
+- **Acceptance:** chart header at most 2 rows and 8 visible controls; at least 16 watchlist rows at
+  900 px height; chart at least 60% width at 1280x800; no overflow at 1024x600; the 60 fps order
+  book and the sub-millisecond WS budget are unchanged.
+- **Tests:** breakpoint-state view-model tests, the overlay-default migration matrix, header
+  composition tests where the view model exposes the state.
+
+---
+
+## T-269 — UI declutter phase 2: design-system polish
+
+- **Branch:** `feat/design-polish` off `develop` (queued 2026-12-03, the UI review; after T-268).
+- **Origin:** the type ramp is 11/13/14/16 with no display step, so prices and PnL cannot outrank
+  labels; blue (`Accent`) and yellow (`Highlight`) both mean "active", and yellow also paints VWAP,
+  sessions, favorites and the update chip; settings carry developer prose; several windows lack
+  empty states; the "30" minutes field is unlabeled.
+- **What:**
+  - Typography: add a display step (20/24) for last price, PnL and headline stats; panel titles
+    drop to 12–13 medium in secondary ink. The tokens land in the Livery satellite first; this
+    task carries the one-line consuming bump and the in-tree application.
+  - Accent roles: blue = primary action, yellow = data highlight, green/red = direction; remove
+    yellow from chrome (toggles, favorites, chips) and audit every use.
+  - Content: settings paragraphs become tooltips or docs links, sentence case, one hint line per
+    field; state the save model (theme/language instant, pairs on Save) or unify it.
+  - Empty/loading/error states across the secondary windows.
+  - Accessibility: label the minutes field, check 11 px contrast, name every icon-only control.
+  - A usability check with 3–5 traders over five tasks (place an order, add a symbol, switch
+    timeframe, find an overlay, manage a list), recorded in the close-out section.
+- **Scope:** the Livery satellite (tokens) plus the consuming bump, views, resx en+ru, docs.
+- **Acceptance:** one accent role per color; the display step is used by every headline number; no
+  settings paragraph longer than two lines; icon-only controls named; AA contrast at the smallest
+  text size; the usability notes land in the close-out.
+- **Tests:** Livery token tests in the satellite; the in-tree a11y checks that already exist; the
+  usability notes are a docs artifact, not an automated test.
 
 ---
