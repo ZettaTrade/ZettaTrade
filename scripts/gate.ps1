@@ -44,16 +44,35 @@ function Invoke-Git {
     # Windows PowerShell 5.1 turns native stderr output into a terminating error under 'Stop'
     # (git warns about CRLF, for example). Exit codes are checked explicitly instead.
     $ErrorActionPreference = 'Continue'
-    $out = & git -c core.quotepath=false @args 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed: $($out -join ' ')" }
+    # Native tools emit UTF-8; Windows PowerShell 5.1 otherwise decodes it with
+    # the console code page, turning UTF-8 punctuation into stray Cyrillic and
+    # tripping the language lint on English text. Scope the encoding to the call.
+    $savedEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $out = & git -c core.quotepath=false @args 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        [Console]::OutputEncoding = $savedEncoding
+    }
+    if ($code -ne 0) { throw "git $($args -join ' ') failed: $($out -join ' ')" }
     @($out | ForEach-Object { $_.ToString() })
 }
 
 # Runs a native tool and returns its exit code plus merged stdout/stderr.
 function Invoke-Tool([string]$Exe, [string[]]$Arguments) {
     $ErrorActionPreference = 'Continue'   # same PowerShell 5.1 stderr issue as in Invoke-Git
-    $out = & $Exe @Arguments 2>&1 | ForEach-Object { $_.ToString() }
-    [pscustomobject]@{ Code = $LASTEXITCODE; Output = @($out) }
+    $savedEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $out = & $Exe @Arguments 2>&1 | ForEach-Object { $_.ToString() }
+        $code = $LASTEXITCODE
+    }
+    finally {
+        [Console]::OutputEncoding = $savedEncoding
+    }
+    [pscustomobject]@{ Code = $code; Output = @($out) }
 }
 
 function Test-AnyLike([string]$Text, [string[]]$Patterns) {
