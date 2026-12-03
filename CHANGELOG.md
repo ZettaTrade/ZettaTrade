@@ -1,3 +1,38 @@
+## [0.2.26] - 2026-12-03
+
+Build of board task T-268 (branch `feat/workspace-declutter`): phase 1 of the
+UI declutter — the trading workspace.
+
+### Changed
+- Chart header: the ~20-control, up-to-three-row band is now two rows and
+  six controls — the symbol chip (opens the Ctrl+K palette), the last
+  price with its 24h change, the time frame, the Chart menu (type and
+  scale), `Overlays · N` and the overflow (export, templates, compare);
+  the drawing tools fold into one flyout that keeps the delete action.
+- Overlays: fresh profiles start on candles + VWAP; volume profile and
+  the session analytics start off, and a one-time migration flips stored
+  values only where they still equal the old defaults. The session
+  minutes field shows only while Sessions is on and carries a label.
+- Signal rail: starts collapsed as the `Signals · N` summary row, keeps
+  one line per strategy (a latest flat reading drops the older rows) and
+  persists its expansion.
+- Watchlist: 48 px rows with two caption lines and a 48×16 sparkline; one
+  toolbar keeps the list picker, add and a row overflow (move up/down,
+  remove); list management moved to Settings → Workspace.
+- Order book: the cumulative depth chart rides a Ladder/Depth tab pair;
+  the ladder keeps the height.
+- Responsive workspace: below 1400 px the tape column folds away, the
+  book and watchlist clamp to 240/200 px and the assistant becomes a
+  drawer; crossing back restores the captured widths without a settings
+  write. The chart keeps at least 60% of the workspace at 1280.
+
+### Added
+- The chart-header, overlay-summary, drawing-tools, assistant-drawer,
+  signal-rail, watchlist and Ladder/Depth keys in en+ru.
+- Tests for the breakpoint flips and captures, the overlay-default
+  migration matrix, the compact header composition and overlay count,
+  the rail summary/filter and the 60% chart share at 1280.
+
 ## [0.2.25] - 2026-12-03
 
 Build of board task T-267 (branch `feat/ui-quick-fixes`): phase 0 of the
