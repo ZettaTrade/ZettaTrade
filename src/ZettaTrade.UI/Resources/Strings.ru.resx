@@ -105,6 +105,9 @@
   <data name="Menu.View.Assistant" xml:space="preserve">
     <value>Ассистент в отдельном окне</value>
   </data>
+  <data name="Menu.View.AssistantDrawer" xml:space="preserve">
+    <value>Панель ассистента</value>
+  </data>
   <data name="Menu.View.Layout" xml:space="preserve">
     <value>Сетка графиков</value>
   </data>
@@ -716,6 +719,33 @@
   </data>
   <data name="Chart.ExportPng.Tip" xml:space="preserve">
     <value>Сохранить текущий кадр графика как PNG-изображение — ровно то, что на экране, с инструментом и таймфреймом в углу.</value>
+  </data>
+  <data name="Chart.SymbolChip.Tip" xml:space="preserve">
+    <value>Открыть палитру символов (Ctrl+K)</value>
+  </data>
+  <data name="Chart.Menu" xml:space="preserve">
+    <value>График</value>
+  </data>
+  <data name="Chart.Menu.Tip" xml:space="preserve">
+    <value>Тип графика и шкала цен</value>
+  </data>
+  <data name="Chart.Overlays" xml:space="preserve">
+    <value>Оверлеи</value>
+  </data>
+  <data name="Chart.Overlays.Tip" xml:space="preserve">
+    <value>Оверлеи графика</value>
+  </data>
+  <data name="Chart.Overlays.Summary" xml:space="preserve">
+    <value>Оверлеи · {0}</value>
+  </data>
+  <data name="Chart.More" xml:space="preserve">
+    <value>Другие действия с графиком</value>
+  </data>
+  <data name="Chart.Tools" xml:space="preserve">
+    <value>Инструменты рисования</value>
+  </data>
+  <data name="Chart.SessionMinutes.Label" xml:space="preserve">
+    <value>Диапазон открытия сессии (мин)</value>
   </data>
   <data name="Chart.ExportVisibleCsv" xml:space="preserve">
     <value>Экспорт видимого в CSV</value>
@@ -1737,6 +1767,12 @@
   <data name="OrderBook.Title" xml:space="preserve">
     <value>Стакан ордеров</value>
   </data>
+  <data name="OrderBook.LadderTab" xml:space="preserve">
+    <value>Стакан</value>
+  </data>
+  <data name="OrderBook.DepthTab" xml:space="preserve">
+    <value>Глубина</value>
+  </data>
   <data name="OrderBook.NoDataMessage" xml:space="preserve">
     <value>Нет данных</value>
   </data>
@@ -1769,6 +1805,9 @@
   </data>
   <data name="Tape.A11yWithSymbol" xml:space="preserve">
     <value>Лента сделок: {0}</value>
+  </data>
+  <data name="Watch.Lists" xml:space="preserve">
+    <value>Списки наблюдения</value>
   </data>
   <data name="Watch.Title" xml:space="preserve">
     <value>Список наблюдения</value>
@@ -2795,6 +2834,9 @@
   </data>
   <data name="Settings.FirstRunWizard.RunAgain" xml:space="preserve">
     <value>Запустить мастер настройки…</value>
+  </data>
+  <data name="Signal.Rail.Toggle.Tip" xml:space="preserve">
+    <value>Показать или скрыть показания стратегий</value>
   </data>
   <data name="Signal.Rail.Title" xml:space="preserve">
     <value>Рельс сигналов</value>

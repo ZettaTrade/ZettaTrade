@@ -291,7 +291,8 @@ internal static class CompositionRoot
                 sp.GetRequiredService<SettingsPortService>(),
                 sp.GetRequiredService<IConfirmationService>(),
                 sp.GetRequiredService<ProfileBackupService>(),
-                sp.GetRequiredService<ISecretStore>()));
+                sp.GetRequiredService<ISecretStore>(),
+                sp.GetRequiredService<WatchlistViewModel>()));
         // The strategy-seam hosting (T-112): the composition owns the
         // series-load relay so the chart and the strategy service depend on
         // the relay, never on each other's construction (the cycle-free

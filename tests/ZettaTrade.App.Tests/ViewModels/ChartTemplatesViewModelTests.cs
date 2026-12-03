@@ -78,7 +78,7 @@ public sealed class ChartTemplatesViewModelTests
             UiSettingsKeys.ChartTemplates,
             Arg.Is<string>(json =>
                 json.Contains("\"name\":\"Scalp\",\"chartType\":\"Candlesticks\",\"scaleMode\":\"Linear\"", StringComparison.Ordinal) &&
-                json.Contains("\"showVwap\":true,\"showVolumeProfile\":true", StringComparison.Ordinal)));
+                json.Contains("\"showVwap\":true,\"showVolumeProfile\":false", StringComparison.Ordinal)));
         manager.Rows.Should().ContainSingle("the saved template joins the rows")
             .Which.Title.Should().Be("Scalp");
     }

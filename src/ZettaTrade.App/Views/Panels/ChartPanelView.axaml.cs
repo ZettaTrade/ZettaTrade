@@ -46,6 +46,16 @@ public partial class ChartPanelView : UserControl
         AvaloniaProperty.Register<ChartPanelView, bool>(nameof(ShowSignalRail), true);
 
     /// <summary>
+    /// The symbol chip's command (T-268): the global palette's toggle, wired
+    /// by the panel itself when it attaches inside the main window (the same
+    /// DataContext probe the HUD gate uses). The detached chart window keeps
+    /// the command it carried in — the Ctrl+K palette lives in the main
+    /// window, so the chip stays the one symbol route on either host.
+    /// </summary>
+    public static readonly StyledProperty<System.Windows.Input.ICommand?> OpenPaletteCommandProperty =
+        AvaloniaProperty.Register<ChartPanelView, System.Windows.Input.ICommand?>(nameof(OpenPaletteCommand));
+
+    /// <summary>
     /// Create the chart workspace panel around its view model (T-175): the
     /// DataContext is a LocalValue from the panel's own construction, so the
     /// subtree's compiled bindings evaluate against the chart VM from their
@@ -88,6 +98,11 @@ public partial class ChartPanelView : UserControl
         if (this.FindAncestorOfType<Window>()?.DataContext is MainViewModel main)
         {
             _hudGate = this.Bind(HudFrameTapSourceProperty, main.WhenAnyValue(x => x.Hud.IsVisible));
+
+            // T-268: the compact symbol chip opens the global palette from
+            // the main window's own singleton; the detached window keeps the
+            // command the panel carried away.
+            SetCurrentValue(OpenPaletteCommandProperty, main.Palette.ToggleCommand);
         }
     }
 
@@ -106,6 +121,13 @@ public partial class ChartPanelView : UserControl
     {
         get => GetValue(ShowSignalRailProperty);
         set => SetValue(ShowSignalRailProperty, value);
+    }
+
+    /// <summary>See <see cref="OpenPaletteCommandProperty"/>.</summary>
+    public System.Windows.Input.ICommand? OpenPaletteCommand
+    {
+        get => GetValue(OpenPaletteCommandProperty);
+        set => SetValue(OpenPaletteCommandProperty, value);
     }
 
     /// <inheritdoc/>

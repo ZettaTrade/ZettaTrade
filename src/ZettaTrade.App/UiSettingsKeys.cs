@@ -178,11 +178,25 @@ public static class UiSettingsKeys
     public const string SignalRailHeight = "SignalRailHeight";
 
     /// <summary>
+    /// Settings key of the signal rail's expanded state (T-268): false — the
+    /// shipped default — keeps the rail to its one-row <c>Signals · N</c>
+    /// summary; true restores the reading list at the persisted height.
+    /// </summary>
+    public const string SignalRailExpanded = "SignalRailExpanded";
+
+    /// <summary>
     /// The signal rail height applied until a stored height is loaded: the
     /// 172 px cap the rail rode before the splitter existed (the T-112
     /// layout every session saw).
     /// </summary>
     public const double DefaultSignalRailHeight = 172;
+
+    /// <summary>
+    /// The collapsed rail's height (logical pixels, T-268): the single
+    /// <c>Signals · N</c> summary row. The splitter hides and the rail row's
+    /// clamps drop to this band while collapsed.
+    /// </summary>
+    public const double CollapsedSignalRailHeight = 36;
 
     /// <summary>
     /// Usable-minimum clamp of the signal rail height (logical pixels):

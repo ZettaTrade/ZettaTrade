@@ -105,6 +105,9 @@
   <data name="Menu.View.Assistant" xml:space="preserve">
     <value>Assistant in its own window</value>
   </data>
+  <data name="Menu.View.AssistantDrawer" xml:space="preserve">
+    <value>Assistant drawer</value>
+  </data>
   <data name="Menu.View.Layout" xml:space="preserve">
     <value>Chart grid</value>
   </data>
@@ -716,6 +719,33 @@
   </data>
   <data name="Chart.ExportPng.Tip" xml:space="preserve">
     <value>Save the current chart frame as a PNG image - the same view you see, with the symbol and time frame stamped in the corner.</value>
+  </data>
+  <data name="Chart.SymbolChip.Tip" xml:space="preserve">
+    <value>Open the symbol palette (Ctrl+K)</value>
+  </data>
+  <data name="Chart.Menu" xml:space="preserve">
+    <value>Chart</value>
+  </data>
+  <data name="Chart.Menu.Tip" xml:space="preserve">
+    <value>Chart type and price scale</value>
+  </data>
+  <data name="Chart.Overlays" xml:space="preserve">
+    <value>Overlays</value>
+  </data>
+  <data name="Chart.Overlays.Tip" xml:space="preserve">
+    <value>Chart overlays</value>
+  </data>
+  <data name="Chart.Overlays.Summary" xml:space="preserve">
+    <value>Overlays · {0}</value>
+  </data>
+  <data name="Chart.More" xml:space="preserve">
+    <value>More chart actions</value>
+  </data>
+  <data name="Chart.Tools" xml:space="preserve">
+    <value>Drawing tools</value>
+  </data>
+  <data name="Chart.SessionMinutes.Label" xml:space="preserve">
+    <value>Session open range (minutes)</value>
   </data>
   <data name="Chart.ExportVisibleCsv" xml:space="preserve">
     <value>Export View CSV</value>
@@ -1737,6 +1767,12 @@ Estimated fee: {10}</value>
   <data name="OrderBook.Title" xml:space="preserve">
     <value>Order Book</value>
   </data>
+  <data name="OrderBook.LadderTab" xml:space="preserve">
+    <value>Ladder</value>
+  </data>
+  <data name="OrderBook.DepthTab" xml:space="preserve">
+    <value>Depth</value>
+  </data>
   <data name="OrderBook.NoDataMessage" xml:space="preserve">
     <value>No data available</value>
   </data>
@@ -1769,6 +1805,9 @@ Estimated fee: {10}</value>
   </data>
   <data name="Tape.A11yWithSymbol" xml:space="preserve">
     <value>Trade tape: {0}</value>
+  </data>
+  <data name="Watch.Lists" xml:space="preserve">
+    <value>Watchlists</value>
   </data>
   <data name="Watch.Title" xml:space="preserve">
     <value>Watchlist</value>
@@ -2795,6 +2834,9 @@ Estimated fee: {10}</value>
   </data>
   <data name="Settings.FirstRunWizard.RunAgain" xml:space="preserve">
     <value>Run setup wizard…</value>
+  </data>
+  <data name="Signal.Rail.Toggle.Tip" xml:space="preserve">
+    <value>Show or hide the strategy readings</value>
   </data>
   <data name="Signal.Rail.Title" xml:space="preserve">
     <value>Signal rail</value>

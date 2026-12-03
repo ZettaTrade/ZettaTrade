@@ -17,6 +17,10 @@ using ZettaTrade.App.Tests.Services;
 using ZettaTrade.App.ViewModels;
 using ZettaTrade.Core.Interfaces;
 
+// RxVoid rides an alias (not a plain ReactiveUI.Primitives import): plain both
+// imports would make every RxVoid Subscribe ambiguous against System's one.
+using RxVoid = ReactiveUI.Primitives.RxVoid;
+
 /// <summary>
 /// Persisted workspace column geometry (T-038): the startup walk restores
 /// stored, clamped or garbage-safe default widths before the first frame and
@@ -612,6 +616,114 @@ public sealed class WorkspaceLayoutViewModelTests
 
     #endregion
 
+    #region Compact Workspace (T-268)
+
+    /// <summary>
+    /// Below the breakpoint the workspace folds (T-268): the tape column
+    /// disappears, the book and watchlist clamp to their compact widths and
+    /// the assistant collapses to the drawer.
+    /// </summary>
+    [Fact]
+    public async Task WorkspaceWidth_BelowTheBreakpoint_FoldsTheCompactGeometry()
+    {
+        var kit = await CreateKitAsync(storedBook: 420, storedWatchlist: 280);
+
+        kit.Layout.WorkspaceWidth = WorkspaceLayoutViewModel.CompactBreakpointWidth - 120;
+
+        kit.Layout.IsCompactWorkspace.Should().BeTrue();
+        kit.Layout.IsTapeColumnVisible.Should().BeFalse();
+        CarriesPixelWidth(kit.Layout.TapeColumnWidth, 0, "the tape folds into no column");
+        kit.Layout.TapeColumnMinWidth.Should().Be(0, "the folded column must be allowed to reach zero");
+        CarriesPixelWidth(kit.Layout.BookColumnWidth, WorkspaceLayoutViewModel.CompactBookWidth);
+        CarriesPixelWidth(kit.Layout.WatchlistColumnWidth, WorkspaceLayoutViewModel.CompactWatchlistWidth);
+        CarriesPixelWidth(kit.Layout.AiColumnWidth, 0, "the assistant collapses to the drawer");
+    }
+
+    /// <summary>
+    /// At the breakpoint the full geometry stands: the breakpoint itself is
+    /// the first full-width step (compact means strictly below it).
+    /// </summary>
+    [Fact]
+    public async Task WorkspaceWidth_AtTheBreakpoint_KeepsTheFullGeometry()
+    {
+        var kit = await CreateKitAsync(storedBook: 420, storedWatchlist: 280);
+
+        kit.Layout.WorkspaceWidth = WorkspaceLayoutViewModel.CompactBreakpointWidth;
+
+        kit.Layout.IsCompactWorkspace.Should().BeFalse();
+        CarriesPixelWidth(kit.Layout.BookColumnWidth, 420);
+        CarriesPixelWidth(kit.Layout.WatchlistColumnWidth, 280);
+        CarriesPixelWidth(kit.Layout.TapeColumnWidth, UiSettingsKeys.DefaultTapePanelWidth);
+        kit.Layout.IsTapeColumnVisible.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Crossing back above the breakpoint restores every captured column —
+    /// the compact clamps are layout, never the user's width choice.
+    /// </summary>
+    [Fact]
+    public async Task CrossingBackAboveTheBreakpoint_RestoresTheCapturedColumns()
+    {
+        var kit = await CreateKitAsync(storedBook: 420, storedWatchlist: 280, storedTape: 260);
+
+        kit.Layout.WorkspaceWidth = 1280;
+        kit.Layout.WorkspaceWidth = 1600;
+
+        kit.Layout.IsCompactWorkspace.Should().BeFalse();
+        CarriesPixelWidth(kit.Layout.BookColumnWidth, 420, "the full book width returns");
+        CarriesPixelWidth(kit.Layout.WatchlistColumnWidth, 280, "the full watchlist width returns");
+        CarriesPixelWidth(kit.Layout.TapeColumnWidth, 260, "the tape column returns");
+        kit.Layout.TapeColumnMinWidth.Should().Be(UiSettingsKeys.MinTapePanelWidth);
+        kit.Layout.IsTapeColumnVisible.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// The compact assistant drawer: the column collapses on entry, the
+    /// drawer toggle opens it at the drawer width and folds it back — the
+    /// persisted assistant width is untouched either way.
+    /// </summary>
+    [Fact]
+    public async Task TheCompactAssistant_CollapsesAndTheDrawerOpensIt()
+    {
+        var kit = await CreateKitAsync(storedAi: 360);
+
+        kit.Layout.WorkspaceWidth = 1280;
+        CarriesPixelWidth(kit.Layout.AiColumnWidth, 0);
+
+        await kit.Layout.ToggleAiDrawerCommand.Execute(RxVoid.Default);
+        kit.Layout.IsAiDrawerOpen.Should().BeTrue();
+        CarriesPixelWidth(kit.Layout.AiColumnWidth, WorkspaceLayoutViewModel.CompactAiDrawerWidth);
+
+        await kit.Layout.ToggleAiDrawerCommand.Execute(RxVoid.Default);
+        kit.Layout.IsAiDrawerOpen.Should().BeFalse();
+        CarriesPixelWidth(kit.Layout.AiColumnWidth, 0);
+
+        kit.Layout.WorkspaceWidth = 1600;
+        CarriesPixelWidth(kit.Layout.AiColumnWidth, 360, "the full workspace restores the persisted width");
+    }
+
+    /// <summary>
+    /// The compact fold and its exit are display geometry: neither writes a
+    /// width to the settings (the user's captured columns stay the truth).
+    /// </summary>
+    [Fact]
+    public async Task TheCompactFlip_StaysSilentInTheSettingsPipeline()
+    {
+        var kit = await CreateKitAsync(storedBook: 420, storedWatchlist: 280, storedTape: 260);
+        await WaitPastQuietTimeAsync();
+
+        kit.Layout.WorkspaceWidth = 1280;
+        kit.Layout.WorkspaceWidth = 1600;
+        await WaitPastQuietTimeAsync();
+
+        await kit.Settings.DidNotReceive().SetAsync(
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<double>());
+    }
+
+    #endregion
+
     #region Factories
 
     /// <summary>
@@ -625,7 +737,9 @@ public sealed class WorkspaceLayoutViewModelTests
         double storedBook = UiSettingsKeys.DefaultBookPanelWidth,
         double storedAi = UiSettingsKeys.DefaultAiPanelWidth,
         bool persistedVisibility = UiSettingsKeys.DefaultShowAiPanel,
-        FakeDetachedPanelCoordinator? detacher = null)
+        FakeDetachedPanelCoordinator? detacher = null,
+        double storedTape = UiSettingsKeys.DefaultTapePanelWidth,
+        double storedWatchlist = UiSettingsKeys.DefaultWatchlistPanelWidth)
     {
         detacher ??= new FakeDetachedPanelCoordinator();
         var settings = Substitute.For<ISettingsService>();
@@ -641,6 +755,16 @@ public sealed class WorkspaceLayoutViewModelTests
                 Arg.Is<string>(key => key == UiSettingsKeys.AiPanelWidth),
                 Arg.Any<double>())
             .Returns(storedAi);
+        settings.GetAsync<double>(
+                Arg.Any<string>(),
+                Arg.Is<string>(key => key == UiSettingsKeys.TapePanelWidth),
+                Arg.Any<double>())
+            .Returns(storedTape);
+        settings.GetAsync<double>(
+                Arg.Any<string>(),
+                Arg.Is<string>(key => key == UiSettingsKeys.WatchlistPanelWidth),
+                Arg.Any<double>())
+            .Returns(storedWatchlist);
         var changes = new Subject<SettingsChange>();
         settings.Changes.Returns(changes);
 

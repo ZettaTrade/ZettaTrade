@@ -197,8 +197,10 @@ public sealed class HeadlessChartGridTests
                 var primaryRail = HeadlessWorld.FindDescendant<Border>(primaryPanel!, "RailBorder");
                 primaryRail!.IsVisible.Should().BeTrue("the primary keeps its rail strip");
                 var primaryGrid = HeadlessWorld.FindDescendant<Grid>(primaryPanel!, "PanelGrid")!;
-                primaryGrid.RowDefinitions[5].MinHeight.Should().BeGreaterThan(0, "the primary's strip keeps its persisted height");
-                primaryGrid.RowDefinitions[4].Height.Value.Should().Be(8, "the primary keeps its splitter track");
+                primaryGrid.RowDefinitions[5].MinHeight.Should().BeGreaterThan(0, "the primary's strip keeps its collapsed summary height");
+                primaryGrid.RowDefinitions[4].Height.Value.Should().Be(
+                    0,
+                    "the primary's rail starts collapsed (T-268): the splitter track folds away until the header opens it");
             });
 
             await RadioMirrorsAsync(window, ChartLayoutMode.OneByTwo);
