@@ -272,7 +272,7 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-266 UpdateStage venue-consent fact: the order-sensitive timing flake (filed 2026-11-15) | feat/update-consent-flake | done | T-258 |
 | T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | done | - |
 | T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | done | T-267 |
-| T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | planned | T-268 |
+| T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | in-progress | T-268 |
 
 ## Code review 2026-11-04 — findings index (source of T-046…T-062)
 
@@ -421,6 +421,7 @@ Rows start `planned`; phase 0 is the recommended first cut.
 ## T-269 — UI declutter phase 2: design-system polish
 
 - **Branch:** `feat/design-polish` off `develop` (queued 2026-12-03, the UI review; after T-268).
+- **Status:** in-progress (claimed 2026-12-03; base `develop` @ `ba320f4`).
 - **Origin:** the type ramp is 11/13/14/16 with no display step, so prices and PnL cannot outrank
   labels; blue (`Accent`) and yellow (`Highlight`) both mean "active", and yellow also paints VWAP,
   sessions, favorites and the update chip; settings carry developer prose; several windows lack
