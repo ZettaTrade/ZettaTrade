@@ -318,6 +318,11 @@ internal static class CompositionRoot
                 sp.GetRequiredService<ISettingsService>(),
                 sp.GetRequiredService<ILogger<SignalRailViewModel>>()));
 
+        // T-268: the quiet chart-overlay defaults' one-time migration. The
+        // walk's registration order is the guarantee it lands before the
+        // chart ViewModel below restores its overlay choices.
+        services.AddSingleton<ChartOverlayDefaultsMigration>();
+
         // The named chart templates' manager (T-202): IAsyncInitializable —
         // the startup walk restores the stored templates envelope and the
         // default template's name before the chart constructs, so the
