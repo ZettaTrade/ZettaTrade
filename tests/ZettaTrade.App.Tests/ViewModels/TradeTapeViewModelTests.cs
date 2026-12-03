@@ -450,6 +450,33 @@ public sealed class TradeTapeViewModelTests
     }
 
     [Fact]
+    public async Task IsWhaleFilterActive_FollowsTheResolvedThreshold()
+    {
+        var marketData = new FakeMarketData();
+        var settings = new FakeSettings();
+        await settings.SetAsync(ZettaTrade.App.TapeSettingsKeys.Section, ZettaTrade.App.TapeSettingsKeys.WhaleThreshold, 500m);
+        var vm = new TradeTapeViewModel(
+            marketData,
+            Observable.Never<Symbol>(),
+            settings,
+            NullLogger<TradeTapeViewModel>.Instance);
+        await vm.InitializeAsync();
+
+        vm.IsWhaleFilterActive.Should().BeTrue("a persisted threshold marks the filter's active dot");
+
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        vm.WhaleThresholdText = "0";
+        vm.IsWhaleFilterActive.Should().BeFalse("zero is the filter's off state");
+        raised.Should().Contain(nameof(TradeTapeViewModel.IsWhaleFilterActive),
+            "the header's dot follows the live threshold, never a stale read");
+
+        vm.WhaleThresholdText = "750";
+        vm.IsWhaleFilterActive.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task WhaleThresholdEdit_AnUnparsableOrNegativeSpelling_EditsNothing()
     {
         var marketData = new FakeMarketData();

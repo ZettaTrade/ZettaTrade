@@ -132,20 +132,23 @@
   <data name="Settings.Title" xml:space="preserve">
     <value>Settings</value>
   </data>
+  <data name="Settings.Tab.General" xml:space="preserve">
+    <value>General</value>
+  </data>
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>Appearance</value>
   </data>
   <data name="Settings.Section.Appearance" xml:space="preserve">
     <value>APPEARANCE</value>
   </data>
+  <data name="Settings.Section.Updates" xml:space="preserve">
+    <value>UPDATES</value>
+  </data>
   <data name="Settings.Section.ThemesFolder" xml:space="preserve">
     <value>THEME FOLDER</value>
   </data>
   <data name="Settings.Section.Wizard" xml:space="preserve">
     <value>FIRST-RUN WIZARD</value>
-  </data>
-  <data name="Settings.Rail.Note" xml:space="preserve">
-    <value>Sections collapse; long lists scroll inside their own viewports — the window itself never scrolls.</value>
   </data>
   <data name="Settings.Tab.Indicators" xml:space="preserve">
     <value>Indicators</value>
@@ -542,6 +545,12 @@
   </data>
   <data name="Status.ExchangePicker" xml:space="preserve">
     <value>Active exchange</value>
+  </data>
+  <data name="Status.DataVenue" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Status.TradeVenue" xml:space="preserve">
+    <value>Trade</value>
   </data>
   <data name="Status.ExchangeFallback" xml:space="preserve">
     <value>Saved exchange unavailable — continuing on the default one</value>
@@ -1193,6 +1202,18 @@ Estimated fee: {10}</value>
   </data>
   <data name="NewOrder.Title" xml:space="preserve">
     <value>New Order</value>
+  </data>
+  <data name="NewOrder.Group.Order" xml:space="preserve">
+    <value>ORDER</value>
+  </data>
+  <data name="NewOrder.Group.Price" xml:space="preserve">
+    <value>PRICE</value>
+  </data>
+  <data name="NewOrder.Group.Options" xml:space="preserve">
+    <value>OPTIONS</value>
+  </data>
+  <data name="NewOrder.Group.Summary" xml:space="preserve">
+    <value>SUMMARY</value>
   </data>
   <data name="NewOrder.Symbol" xml:space="preserve">
     <value>Symbol</value>
@@ -2009,6 +2030,9 @@ Estimated fee: {10}</value>
   </data>
   <data name="Tape.WhaleA11y" xml:space="preserve">
     <value>Whale filter notional threshold</value>
+  </data>
+  <data name="Tape.WhaleHint" xml:space="preserve">
+    <value>Only prints at or above this notional; 0 shows every trade.</value>
   </data>
   <data name="Tape.Liquidations.Title" xml:space="preserve">
     <value>Liquidations</value>

@@ -19,6 +19,15 @@
              state fills and the row-action hierarchy) — the windows carry
              no table style copies of their own. -->
         <StyleInclude Source="avares://ZettaTrade.App/Themes/RowGrammar.axaml" />
+
+        <!-- The section tabs (T-267): the three tables ride the body-size
+             captions, not the Fluent template's oversized header — the
+             same typographic voice as the table headers. -->
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,4" />
+        </Style>
     </Window.Styles>
 
     <Grid Margin="{StaticResource InsetL}" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="{StaticResource SpaceM}">
@@ -66,7 +75,8 @@
                                 <TextBlock Grid.Column="7" Text="{loc:Localized Positions.ActionsHeader}" />
                             </Grid>
                         </Border>
-                        <TextBlock Text="{loc:Localized Positions.NoPositions}"
+                        <TextBlock Classes="empty-state"
+                                   Text="{loc:Localized Positions.NoPositions}"
                                    IsVisible="{Binding !HasPositions}" />
                         <ItemsControl ItemsSource="{Binding Positions}"
                                       IsVisible="{Binding HasPositions}">
@@ -142,7 +152,8 @@
                                 <TextBlock Grid.Column="5" TextAlignment="Right" Text="{loc:Localized Positions.ColOpened}" />
                             </Grid>
                         </Border>
-                        <TextBlock Text="{loc:Localized Positions.NoOpenOrders}"
+                        <TextBlock Classes="empty-state"
+                                   Text="{loc:Localized Positions.NoOpenOrders}"
                                    IsVisible="{Binding !HasOpenOrders}" />
                         <ItemsControl ItemsSource="{Binding OpenOrders}"
                                       IsVisible="{Binding HasOpenOrders}">
@@ -206,7 +217,8 @@
                                 <TextBlock Grid.Column="6" TextAlignment="Right" Text="{loc:Localized Fees.ColumnTitle}" />
                             </Grid>
                         </Border>
-                        <TextBlock Text="{loc:Localized Positions.NoRecent}"
+                        <TextBlock Classes="empty-state"
+                                   Text="{loc:Localized Positions.NoRecent}"
                                    IsVisible="{Binding !HasRecentOrders}" />
                         <ItemsControl ItemsSource="{Binding RecentOrders}"
                                       IsVisible="{Binding HasRecentOrders}">

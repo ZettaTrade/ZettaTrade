@@ -95,14 +95,17 @@ public sealed class WindowLayoutPinsTests
     }
 
     [Fact]
-    public void TheSettingsWindow_FoldsToFiveTabs()
+    public void TheSettingsWindow_FoldsToSixTabs()
     {
         var source = SettingsXaml;
 
         Regex.Matches(source, "<TabItem Classes=\"rail-item\"").Should().HaveCount(
-            5,
-            "the tabs fold: Appearance, Indicators and Notifications stand, MCP+port ride Integrations, pairs+hotkeys ride Workspace (the header compositions open their own TabItem.Header tags)");
+            6,
+            "the tabs fold: General, Appearance, Indicators and Notifications stand, MCP+port ride Integrations, pairs+hotkeys ride Workspace (the header compositions open their own TabItem.Header tags)");
 
+        source.Should().Contain(
+            "Text=\"{loc:Localized Settings.Tab.General}\"",
+            "the general tab carries the app-level updates surface (T-267)");
         source.Should().Contain(
             "Text=\"{loc:Localized Settings.Tab.Integrations}\"",
             "the integrations tab carries the folded MCP + port surface (the header composition's caption)");
@@ -168,7 +171,7 @@ public sealed class WindowLayoutPinsTests
             "<TabControl Classes=\"rail\" TabStripPlacement=\"Left\" SelectedIndex=\"{Binding SelectedTabIndex}\">",
             "the rail is the tab strip on the left placement with the view-model index binding, riding the flush panel over the backing strip (T-222)");
         Regex.Matches(source, "<TabItem Classes=\"rail-item\"").Should().HaveCount(
-            5,
+            6,
             "every category item rides the rail-item class");
         source.Should().Contain(
             "<Style Selector=\"TabItem.rail-item\">",
@@ -188,10 +191,10 @@ public sealed class WindowLayoutPinsTests
         var cards = SectionCardsXaml;
 
         Regex.Matches(source, "<Border Classes=\"section-card\"").Should().HaveCount(
-            17,
-            "the seventeen sections: Appearance 3 (appearance + theme folder + first-run wizard), Indicators 1, Notifications 6 (the Telegram sink + the Discord, Slack and ntfy webhook channels + the Matrix and email transports), Integrations 5 (MCP + AI chat + exchange credentials + import/export + profile backup), Workspace 2 (pairs + hotkeys)");
+            18,
+            "the eighteen sections: General 1 (updates), Appearance 3 (appearance + theme folder + first-run wizard), Indicators 1, Notifications 6 (the Telegram sink + the Discord, Slack and ntfy webhook channels + the Matrix and email transports), Integrations 5 (MCP + AI chat + exchange credentials + import/export + profile backup), Workspace 2 (pairs + hotkeys)");
         Regex.Matches(source, "<Border Classes=\"section-tick\" />").Should().HaveCount(
-            17,
+            18,
             "every section card carries the Accent tick header");
         source.Should().Contain(
             "<StyleInclude Source=\"avares://ZettaTrade.App/Themes/SectionCards.axaml\" />",
@@ -212,9 +215,10 @@ public sealed class WindowLayoutPinsTests
             "<Setter Property=\"CornerRadius\" Value=\"{StaticResource CornerM}\" />",
             "the cards ride the approved compact CornerM rounding (the variant-A card step, T-222)");
 
-        // The seventeen header keys ride the pages (one per card, exactly).
+        // The eighteen header keys ride the pages (one per card, exactly).
         foreach (var key in new[]
                  {
+                     "Settings.Section.Updates",
                      "Settings.Section.Appearance",
                      "Settings.Section.ThemesFolder",
                      "Settings.Section.Wizard",
@@ -239,10 +243,9 @@ public sealed class WindowLayoutPinsTests
                 "'{0}' is the one card header of its section", key);
         }
 
-        // The update-check toggle (T-213) rides the appearance card as its
-        // fourth row (the T-184 no-scroll pin bounds the page — a standalone
-        // Application card would not fit the default size): the row rides
-        // the pinned automation id.
+        // The update-check toggle (T-213/T-267) rides the General page's
+        // updates card — both update switches are app-level settings, not
+        // theme choices — and keeps its pinned automation id.
         source.Should().Contain(
             "UpdateCheckEnabledCheckBox",
             "the update check's checkbox is the one pinned control of its row");
@@ -254,28 +257,29 @@ public sealed class WindowLayoutPinsTests
         var source = SettingsXaml;
         var cards = SectionCardsXaml;
 
-        // The seventeen card headers fold (T-227; the Telegram card rides
+        // The eighteen card headers fold (T-227; the Telegram card rides
         // the same grammar since T-260, the webhook batch since T-261, the
-        // Matrix and email cards since T-262): every header is a named
-        // section toggle with the right-edge chevron, and every card body
-        // rides its own toggle's IsChecked — one-way, with an explicit
-        // IsChecked so no null state exists.
+        // Matrix and email cards since T-262, the updates card since
+        // T-267): every header is a named section toggle with the
+        // right-edge chevron, and every card body rides its own toggle's
+        // IsChecked — one-way, with an explicit IsChecked so no null state
+        // exists.
         Regex.Matches(source, "<ToggleButton x:Name=\"\\w+SectionToggle\"").Should().HaveCount(
-            17,
-            "every card header folds: seventeen named section toggles");
+            18,
+            "every card header folds: eighteen named section toggles");
         Regex.Matches(source, "<Path Classes=\"section-chevron\" Grid.Column=\"1\" />").Should().HaveCount(
-            17,
+            18,
             "every toggle carries the right-edge chevron mark");
         Regex.Matches(source, "IsChecked=\"True\"").Should().HaveCount(
-            4,
-            "four cards open by default: the appearance card, the indicators page's only card, MCP, pairs — the notifications fleet tab outgrew the one-open demo and rides as the six-channel collapsed picker (T-262)");
+            5,
+            "five cards open by default: the updates card, the appearance card, the indicators page's only card, MCP, pairs — the notifications fleet tab outgrew the one-open demo and rides as the six-channel collapsed picker (T-262)");
         Regex.Matches(source, "IsChecked=\"False\"").Should().HaveCount(
             13,
             "thirteen cards open collapsed: theme folder, first-run wizard, the Telegram card and the Discord, Slack and ntfy webhook cards, the Matrix and email cards, AI chat, exchange credentials, port, profile backup, hotkeys");
 
         foreach (var name in new[]
                  {
-                     "Appearance", "ThemesFolder", "Wizard", "Indicators", "Telegram",
+                     "Updates", "Appearance", "ThemesFolder", "Wizard", "Indicators", "Telegram",
                      "Discord", "Slack", "Ntfy", "Matrix", "Email",
                      "Mcp", "Ai", "Credentials", "Port", "Backup", "Pairs", "Hotkeys",
                  })
@@ -295,25 +299,17 @@ public sealed class WindowLayoutPinsTests
             "<Style Selector=\"ToggleButton.section-toggle\">",
             "the fold rides the shared dictionary — the shape is never re-declared window-side");
         cards.Should().Contain(
-            "<Style Selector=\"ToggleButton.section-toggle:pointerover\">",
-            "the pointer answers with the kit's soft tint");
+            "<Style Selector=\"ToggleButton.section-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter\">",
+            "the pointer answers with the kit's soft tint on the presenter that paints it");
         cards.Should().Contain(
-            "<Style Selector=\"ToggleButton.section-toggle:pressed\">",
-            "the press answers with the stronger tint");
+            "<Style Selector=\"ToggleButton.section-toggle:pressed /template/ ContentPresenter#PART_ContentPresenter\">",
+            "the press answers with the stronger tint on the presenter that paints it");
         cards.Should().Contain(
             "<Style Selector=\"ToggleButton.section-toggle:checked Path.section-chevron\">",
             "the checked state rotates the chevron down");
-    }
-
-    [Fact]
-    public void TheRailNote_SpeaksTheCollapseGrammar()
-    {
-        var en = Strings.ResourceManager.GetString("Settings.Rail.Note", CultureInfo.InvariantCulture);
-        var ru = Strings.ResourceManager.GetString("Settings.Rail.Note", CultureInfo.GetCultureInfo("ru-RU"));
-
-        en.Should().Contain("collapse", "the note speaks the collapse grammar (T-223)");
-        en.Should().Contain("never scrolls", "the window's own no-scroll discipline stays");
-        ru.Should().Contain("ворачиваются", "the localized note speaks the collapse grammar (T-223)"); // language-lint: allow
+        cards.Should().Contain(
+            "<Style Selector=\"ToggleButton.section-toggle:checked /template/ ContentPresenter#PART_ContentPresenter\">",
+            "the checked header re-states the transparent fill on the Fluent template part — the ToggleButton.Background alone never reaches the rendered header (T-267)");
     }
 
     [Fact]
@@ -322,8 +318,7 @@ public sealed class WindowLayoutPinsTests
         var source = SettingsXaml;
 
         // The rail strip (T-222): the 190 px title-bar backing with its
-        // right hairline, and the rail note speaking the categories'
-        // shape at its bottom.
+        // right hairline.
         source.Should().Contain(
             "x:Name=\"RailBacking\"",
             "the rail strip's backing is the named chrome element the render pins measure");
@@ -333,9 +328,6 @@ public sealed class WindowLayoutPinsTests
         source.Should().Contain(
             "BorderThickness=\"0,0,1,0\"",
             "the backing strip carries the right hairline");
-        source.Should().Contain(
-            "Settings.Rail.Note",
-            "the rail note speaks the categories' shape at the strip's bottom");
 
         // The footer strip (T-222): the full-width pinned bar over the
         // title-bar fill with its top hairline, the quiet Close riding
@@ -359,14 +351,15 @@ public sealed class WindowLayoutPinsTests
         // (the probe measured it), and the strokes bind the item's own
         // foreground so the selection's re-ink reaches them.
         Regex.Matches(source, Regex.Escape("<TabItem.Header>")).Should().HaveCount(
-            5,
+            6,
             "every rail caption rides a header composition");
         Regex.Matches(source, Regex.Escape("{Binding $parent[TabItem].Foreground}")).Should().HaveCount(
-            5,
+            6,
             "every rail icon's main stroke rides the item's own foreground");
     }
 
     [Theory]
+    [InlineData("Settings.Section.Updates")]
     [InlineData("Settings.Section.Appearance")]
     [InlineData("Settings.Section.ThemesFolder")]
     [InlineData("Settings.Section.Wizard")]

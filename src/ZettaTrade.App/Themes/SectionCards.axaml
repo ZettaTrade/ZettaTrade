@@ -67,10 +67,24 @@
     <Style Selector="ToggleButton.section-toggle:checked">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="ToggleButton.section-toggle:pointerover">
+    <!-- The Fluent template paints the checked fill on its own content
+         presenter (the ToggleButtonBackgroundChecked resource), so the
+         transparent ToggleButton.Background alone never reaches the
+         rendered header. Re-state every state on the template part: the
+         checked header stays quiet, the pointer answers with the kit's
+         soft tints. -->
+    <Style Selector="ToggleButton.section-toggle /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.section-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.section-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ButtonHoverTint}" />
     </Style>
-    <Style Selector="ToggleButton.section-toggle:pressed">
+    <Style Selector="ToggleButton.section-toggle:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ButtonPressedTint}" />
     </Style>
 

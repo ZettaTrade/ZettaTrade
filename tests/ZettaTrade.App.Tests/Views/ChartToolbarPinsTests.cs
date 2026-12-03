@@ -153,8 +153,11 @@ public sealed class ChartToolbarPinsTests
             "<DockPanel Grid.Row=\"0\" Classes=\"panel-header\">",
             "the tape head rides the kit scaffold");
         MainWindowXaml.Should().Contain(
-            "<TextBlock Text=\"{loc:Localized Tape.Title}\" />",
+            "<TextBlock Text=\"{loc:Localized Tape.Title}\"",
             "the tape title carries no hand-typed treatment — the scaffold's descendant rule owns it");
+        MainWindowXaml.Should().Contain(
+            "TextTrimming=\"CharacterEllipsis\"",
+            "the title ellipsizes at the 160 px minimum column instead of painting over the header actions");
         MainWindowXaml.Should().NotContain(
             "Margin=\"8,0,4,4\"",
             "the tape head's hand margin is gone — the scaffold's padding grammar owns the inset");

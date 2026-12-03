@@ -161,18 +161,21 @@
 
             <!-- The honest empty state: no fabricated success numbers -->
             <TextBlock Grid.Row="1"
+                       Classes="empty-state"
                        Text="{loc:Localized Stats.Empty}"
                        IsVisible="{Binding !HasTrades}"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center"
-                       TextWrapping="Wrap" />
+                       VerticalAlignment="Center" />
         </Grid>
 
-        <!-- The performance buckets (T-251): the hourly and the weekday
-             slices of the booked trades, one table each. An empty bucket
-             still renders its label with zeros and a dash - the honest
-             no-trades bucket, never hidden. -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="{StaticResource SpaceM}">
+        <!-- The performance buckets (T-251/T-267): the hourly and the
+             weekday slices of the booked trades, one table each. With no
+             booked trades the two zero-filled tables stay hidden — the
+             window's own empty state speaks instead. Once trades exist,
+             every bucket keeps its honest zero/dash row. -->
+        <Grid Grid.Row="2"
+              ColumnDefinitions="*,*"
+              ColumnSpacing="{StaticResource SpaceM}"
+              IsVisible="{Binding HasTrades}">
             <StackPanel Grid.Column="0" Spacing="{StaticResource SpaceXs}">
                 <TextBlock Text="{loc:Localized Stats.HourlyTitle}"
                            Foreground="{DynamicResource TextSecondary}" />
@@ -306,7 +309,8 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <!-- The honest empty state: no trades booked under the scope yet -->
-                    <TextBlock Text="{loc:Localized Stats.Empty}"
+                    <TextBlock Classes="empty-state"
+                               Text="{loc:Localized Stats.Empty}"
                                IsVisible="{Binding !HasRealizedRows}" />
                 </StackPanel>
             </ScrollViewer>

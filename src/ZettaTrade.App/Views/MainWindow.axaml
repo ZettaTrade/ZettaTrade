@@ -302,14 +302,22 @@
                          exchange picker renders only when two or more adapters are
                          registered; the trading mode never folds into the picker —
                          exchange and mode are two different decisions. -->
-                    <ComboBox Grid.Column="1"
-                              IsVisible="{Binding HasExchangeChoice}"
-                              ItemsSource="{Binding ExchangeNames}"
-                              SelectedItem="{Binding SelectedExchangeName, Mode=TwoWay}"
-                              MinWidth="96"
-                              Margin="16,0"
-                              VerticalAlignment="Center"
-                              ToolTip.Tip="{loc:Localized Status.ExchangePicker}" />
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="{StaticResource SpaceS}"
+                                Margin="16,0"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasExchangeChoice}">
+                        <TextBlock Text="{loc:Localized Status.DataVenue}"
+                                   FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <ComboBox ItemsSource="{Binding ExchangeNames}"
+                                  SelectedItem="{Binding SelectedExchangeName, Mode=TwoWay}"
+                                  MinWidth="96"
+                                  VerticalAlignment="Center"
+                                  ToolTip.Tip="{loc:Localized Status.ExchangePicker}" />
+                    </StackPanel>
                     <!-- The trading lane chip (T-123): the always-visible
                          PAPER/TESTNET/LIVE pill next to the active exchange
                          name. The lane is a property of the TRADED surface (the
@@ -328,6 +336,10 @@
                                 Spacing="{StaticResource SpaceS}"
                                 Margin="16,0"
                                 VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Localized Status.TradeVenue}"
+                                   FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center" />
                         <TextBlock VerticalAlignment="Center">
                             <Run Text="{Binding ActiveExchangeName}" />
                         </TextBlock>
@@ -485,33 +497,70 @@
                                     <Grid RowDefinitions="Auto,*">
                                         <!-- The tape head rides the kit's panel-header
                                              scaffold (T-160): the padding grammar and
-                                             the title treatment live in the kit, the
-                                             Clear action right-docks into it — the bare
+                                             the title treatment live in the kit — the bare
                                              title stays the scaffold's descendant (the
                                              pin's contract), the tab caption repeats it
-                                             for the tab strip's sake. -->
+                                             for the tab strip's sake. T-267 folds the
+                                             whale threshold into its filter's flyout and
+                                             makes Clear an icon action, so the whole head
+                                             fits the 160 px minimum column. -->
                                         <DockPanel Grid.Row="0" Classes="panel-header">
-                                            <!-- T-245: the whale filter — a caption, the notional
-                                                 threshold field and the Clear action riding one
-                                                 right-docked strip: the intra-pair gaps ride the
-                                                 strip's spacing token, never a composite margin.
-                                                 The binding pushes the live value into the widget;
-                                                 the ViewModel owns apply + persist. -->
-                                            <StackPanel DockPanel.Dock="Right"
-                                                        Orientation="Horizontal"
-                                                        Spacing="{StaticResource SpaceS}"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:Localized Tape.WhaleLabel}"
-                                                           VerticalAlignment="Center" />
-                                                <TextBox Width="90"
-                                                         Text="{Binding WhaleThresholdText}"
-                                                         AutomationProperties.Name="{loc:Localized Tape.WhaleA11y}" />
-                                                <Button x:Name="TapeClearButton"
-                                                        Content="{loc:Localized Tape.Clear}"
-                                                        Click="OnTapeClearClick"
-                                                        MinWidth="72" />
-                                            </StackPanel>
-                                            <TextBlock Text="{loc:Localized Tape.Title}" />
+                                            <!-- T-245/T-267: the whale filter's mark opens the
+                                                 threshold flyout; the active dot speaks the
+                                                 filtering state while the flyout is closed.
+                                                 The binding pushes the live value into the
+                                                 widget; the ViewModel owns apply + persist. -->
+                                            <Button x:Name="TapeClearButton"
+                                                    DockPanel.Dock="Right"
+                                                    Classes="icon"
+                                                    Click="OnTapeClearClick"
+                                                    ToolTip.Tip="{loc:Localized Tape.Clear}"
+                                                    AutomationProperties.Name="{loc:Localized Tape.Clear}"
+                                                    Padding="{StaticResource InsetXs}"
+                                                    MinWidth="0"
+                                                    Margin="8,0,0,0">
+                                                <Path Stretch="None"
+                                                      StrokeThickness="1.5"
+                                                      Stroke="{DynamicResource TextPrimary}"
+                                                      Data="M 2 3 H 9 M 2 6 H 7 M 2 9 H 5 M 9 8 L 13 12 M 13 8 L 9 12" />
+                                            </Button>
+                                            <Button x:Name="TapeWhaleFilterButton"
+                                                    DockPanel.Dock="Right"
+                                                    Classes="icon"
+                                                    ToolTip.Tip="{loc:Localized Tape.WhaleLabel}"
+                                                    AutomationProperties.Name="{loc:Localized Tape.WhaleA11y}"
+                                                    Padding="{StaticResource InsetXs}"
+                                                    MinWidth="0"
+                                                    Margin="8,0,0,0">
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                                        <StackPanel Width="220" Spacing="{StaticResource SpaceS}">
+                                                            <TextBlock Text="{loc:Localized Tape.WhaleLabel}" />
+                                                            <TextBox Text="{Binding WhaleThresholdText}"
+                                                                     AutomationProperties.Name="{loc:Localized Tape.WhaleA11y}" />
+                                                            <TextBlock Text="{loc:Localized Tape.WhaleHint}"
+                                                                       TextWrapping="Wrap"
+                                                                       FontSize="{StaticResource CaptionFontSize}"
+                                                                       Foreground="{DynamicResource TextSecondary}" />
+                                                        </StackPanel>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                                <Grid Width="16" Height="16">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 2 3 H 14 L 9.5 8 V 13 L 6.5 11.5 V 8 Z" />
+                                                    <Border Width="5"
+                                                            Height="5"
+                                                            CornerRadius="2.5"
+                                                            Background="{DynamicResource Accent}"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Top"
+                                                            IsVisible="{Binding IsWhaleFilterActive}" />
+                                                </Grid>
+                                            </Button>
+                                            <TextBlock Text="{loc:Localized Tape.Title}"
+                                                       TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                         <charting:TradeTapeWidget x:Name="TapeWidget" Grid.Row="1" Trades="{Binding Updates}" WhaleThreshold="{Binding WhaleThreshold}" />
                                     </Grid>

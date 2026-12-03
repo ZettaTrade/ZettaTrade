@@ -841,6 +841,61 @@ public sealed class NewOrderDialogViewModelTests
         viewModel.IsOcoStopLimitVisible.Should().BeTrue();
     }
 
+    /// <summary>
+    /// T-267: the field captions follow their fields, never the mode alone.
+    /// A market ticket carries no price row, so its plain price caption and
+    /// the whole PRICE band stay hidden; the stop/trail captions show only
+    /// while their rows do; the bracket's entry-price caption follows the
+    /// entry kind (a market entry carries no entry price).
+    /// </summary>
+    [Fact]
+    public void TheTicketCaptions_FollowTheVisibleFields()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SelectedTypeIndex = (int)OrderType.Market;
+        viewModel.IsPriceGroupVisible.Should().BeFalse("a market ticket prices no field");
+        viewModel.IsOptionsGroupVisible.Should().BeTrue("the plain modes carry the execution flags");
+        viewModel.IsPlainPriceCaptionVisible.Should().BeFalse("the price row is hidden");
+        viewModel.IsPlainTriggerCaptionVisible.Should().BeFalse();
+        viewModel.IsOcoStopTriggerCaptionVisible.Should().BeFalse();
+
+        viewModel.SelectedTypeIndex = (int)OrderType.Limit;
+        viewModel.IsPriceGroupVisible.Should().BeTrue("the limit price row shows");
+        viewModel.IsPlainPriceCaptionVisible.Should().BeTrue();
+
+        viewModel.SelectedTypeIndex = StopLimitTypeIndex;
+        viewModel.IsPriceGroupVisible.Should().BeTrue("the trigger row shows");
+        viewModel.IsPlainPriceCaptionVisible.Should().BeTrue();
+        viewModel.IsPlainTriggerCaptionVisible.Should().BeTrue("the plain trigger row shows");
+        viewModel.IsOcoStopTriggerCaptionVisible.Should().BeFalse();
+
+        viewModel.SelectedTypeIndex = TrailingStopTypeIndex;
+        viewModel.IsPriceGroupVisible.Should().BeTrue("the trailing distance row shows");
+        viewModel.IsPlainPriceCaptionVisible.Should().BeFalse();
+        viewModel.IsPlainTriggerCaptionVisible.Should().BeFalse("no trigger row shows");
+
+        viewModel.SelectedTypeIndex = OcoModeIndex;
+        viewModel.IsPriceGroupVisible.Should().BeTrue();
+        viewModel.IsOptionsGroupVisible.Should().BeFalse("the pair carries no flag switches");
+        viewModel.IsPlainPriceCaptionVisible.Should().BeFalse("the OCO price row speaks the take-profit leg");
+        viewModel.IsOcoLimitCaptionVisible.Should().BeTrue();
+        viewModel.IsPlainTriggerCaptionVisible.Should().BeFalse();
+        viewModel.IsOcoStopTriggerCaptionVisible.Should().BeTrue();
+
+        viewModel.SelectedTypeIndex = BracketModeIndex;
+        viewModel.BracketEntryKindIndex = 0; // the market entry
+        viewModel.IsPriceGroupVisible.Should().BeTrue();
+        viewModel.IsOptionsGroupVisible.Should().BeFalse();
+        viewModel.IsOcoLimitCaptionVisible.Should().BeFalse();
+        viewModel.IsBracketEntryPriceCaptionVisible.Should().BeFalse("the market entry prices nothing");
+        viewModel.IsOcoStopTriggerCaptionVisible.Should().BeTrue();
+
+        viewModel.BracketEntryKindIndex = 1; // the limit entry
+        viewModel.IsBracketEntryPriceCaptionVisible.Should().BeTrue("the entry price row shows");
+        viewModel.IsPriceGroupVisible.Should().BeTrue();
+    }
+
     [Fact]
     public async Task PlaceOrderCommand_WithTrailingStopOrder_CarriesTheDerivedSeed()
     {
@@ -1713,6 +1768,9 @@ public sealed class NewOrderDialogViewModelTests
 
     /// <summary>The type combo's StopLimit slot: the combo skips stop-market, so its indexes never equal the enum's raw values.</summary>
     private const int StopLimitTypeIndex = 2;
+
+    /// <summary>The type combo's TrailingStop slot (the same skipped stop-market offset).</summary>
+    private const int TrailingStopTypeIndex = 3;
 
     /// <summary>Named trading stubs for the facade behind the estimate tests.</summary>
     private static ITradingAdapter NewNamedTradingAdapter(string id, string name)
