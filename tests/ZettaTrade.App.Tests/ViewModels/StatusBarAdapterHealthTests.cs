@@ -72,11 +72,11 @@ public sealed class StatusBarAdapterHealthTests
 
     private static readonly Dictionary<string, string> RuStrings = new()
     {
-        ["Status.Connected"] = "Подключено",
-        ["Status.Disconnected"] = "Отключено",
-        ["Status.Health.Reconnecting"] = "Переподключение",
-        ["Status.Health.Unsupervised"] = "Транспорт не отслеживается",
-        ["Status.Health.Tooltip"] = "{0} — {1}. Последнее событие {2}, подряд проваленных попыток: {3}.",
+        ["Status.Connected"] = "Подключено", // language-lint: allow
+        ["Status.Disconnected"] = "Отключено", // language-lint: allow
+        ["Status.Health.Reconnecting"] = "Переподключение", // language-lint: allow
+        ["Status.Health.Unsupervised"] = "Транспорт не отслеживается", // language-lint: allow
+        ["Status.Health.Tooltip"] = "{0} — {1}. Последнее событие {2}, подряд проваленных попыток: {3}.", // language-lint: allow
         ["Status.Health.TooltipUnsupervised"] = "{0} — {1}.",
     };
 
@@ -176,9 +176,9 @@ public sealed class StatusBarAdapterHealthTests
         await AvaloniaDispatcherPump.DrainAsync();
 
         viewModel.AdapterHealthRows[0].Tooltip.Should().Be(
-            $"First — Переподключение. Последнее событие {ClockText(ExampleMoment)}, подряд проваленных попыток: 2.",
+            $"First — Переподключение. Последнее событие {ClockText(ExampleMoment)}, подряд проваленных попыток: 2.", // language-lint: allow
             "the failing counter re-renders, not just the state label");
-        viewModel.AdapterHealthRows[1].Tooltip.Should().Be("Second — Транспорт не отслеживается.");
+        viewModel.AdapterHealthRows[1].Tooltip.Should().Be("Second — Транспорт не отслеживается."); // language-lint: allow
     }
 
     #endregion
@@ -316,7 +316,7 @@ public sealed class StatusBarAdapterHealthTests
         public string CurrentLanguage { get; private set; } = "en";
 
         public IReadOnlyList<LanguageInfo> AvailableLanguages { get; } =
-            [new("en", "English", "English", true), new("ru", "Russian", "Русский", false)];
+            [new("en", "English", "English", true), new("ru", "Russian", "Русский", false)]; // language-lint: allow
 
         public IObservable<string> LanguageChanged => _languages;
 

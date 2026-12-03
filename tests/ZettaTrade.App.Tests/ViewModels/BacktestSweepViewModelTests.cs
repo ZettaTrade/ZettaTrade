@@ -62,7 +62,7 @@ public sealed class BacktestSweepViewModelTests
         public IReadOnlyList<LanguageInfo> AvailableLanguages { get; } =
         [
             new LanguageInfo("en", "English", "English", true),
-            new LanguageInfo("ru", "Russian", "Русский", false),
+            new LanguageInfo("ru", "Russian", "Русский", false), // language-lint: allow
         ];
 
         public Task SetLanguageAsync(string cultureCode, CancellationToken ct = default) => Task.CompletedTask;

@@ -202,7 +202,7 @@ public sealed class StatusBarViewModelTests
 
         // The switch re-derives the idle text — but the displayed message
         // keeps its arrival-composed text (the row snapshot discipline).
-        _localizationManager.GetString("Status.Ready").Returns("Готов");
+        _localizationManager.GetString("Status.Ready").Returns("Готов"); // language-lint: allow
         languageChanged.OnNext("ru");
         await AvaloniaDispatcherPump.DrainAsync();
 
@@ -214,7 +214,7 @@ public sealed class StatusBarViewModelTests
         await AvaloniaDispatcherPump.DrainAsync();
 
         viewModel.StatusMessage.Should().Be(
-            "Готов",
+            "Готов", // language-lint: allow
             "after expiry the idle text re-derives from the CURRENT language's catalog");
     }
 

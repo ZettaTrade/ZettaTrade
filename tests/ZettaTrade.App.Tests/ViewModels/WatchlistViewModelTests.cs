@@ -193,7 +193,7 @@ public sealed class WatchlistViewModelTests
 
         private static readonly IReadOnlyDictionary<string, string> Russian = new Dictionary<string, string>
         {
-            [DefaultListNameKey] = "Основные",
+            [DefaultListNameKey] = "Основные", // language-lint: allow
         };
 
         private const string DefaultListNameKey = "Watch.DefaultListName";
@@ -207,7 +207,7 @@ public sealed class WatchlistViewModelTests
         public IReadOnlyList<LanguageInfo> AvailableLanguages { get; } =
         [
             new LanguageInfo("en", "English", "English", true),
-            new LanguageInfo("ru", "Russian", "Русский", false),
+            new LanguageInfo("ru", "Russian", "Русский", false), // language-lint: allow
         ];
 
         public Task SetLanguageAsync(string cultureCode, CancellationToken ct = default)
@@ -638,7 +638,7 @@ public sealed class WatchlistViewModelTests
         fixture.Localization.SwitchTo("ru");
         await AvaloniaDispatcherPump.DrainAsync();
 
-        fixture.Panel.Lists[0].DisplayName.Should().Be("Основные", "the language switch re-inked the token");
+        fixture.Panel.Lists[0].DisplayName.Should().Be("Основные", "the language switch re-inked the token"); // language-lint: allow
         fixture.Panel.Lists[0].Name.Should().Be(WatchlistSettingsKeys.StarterListName, "the stored name never changes");
     }
 

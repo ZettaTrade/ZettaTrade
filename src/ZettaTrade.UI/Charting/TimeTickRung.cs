@@ -8,7 +8,7 @@ using System;
 /// dates, weeks anchor on Mondays, months on month starts and years on
 /// January 1st — the exchange-standard calendar scales. A uniform epoch
 /// multiple half a year long drifts backward day by day (the user-reported
-/// "февр. 6 → февр. 5 → февр. 3" reverse drift); calendar scales cannot.
+/// "Feb 6 → 5 → 3" reverse drift); calendar scales cannot.
 /// </summary>
 public enum TimeTickScale
 {

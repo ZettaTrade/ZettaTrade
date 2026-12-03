@@ -248,8 +248,8 @@ public sealed class ChartAxisFormattingTests
     /// <summary>
     /// The user-reported W1 repro (the "time runs backward" defect), pinned:
     /// the old 182-day uniform grid drifted its day-of-month backward cycle
-    /// by cycle while repeating the yearless month name (февр. 6 → февр. 5 →
-    /// февр. 3), and Feb 6 2025 was one of its off-calendar tick instants.
+    /// by cycle while repeating the yearless month name (Feb 6 → 5 → 3), and
+    /// Feb 6 2025 was one of its off-calendar tick instants.
     /// The quarter-run grid of the same window anchors EXACT calendar month
     /// starts instead: each label repeats the same day-of-month (1st) and
     /// every label carries its own year.
@@ -387,7 +387,7 @@ public sealed class ChartAxisFormattingTests
 
     /// <summary>
     /// A multi-year span pins every month label with its own year: the OLD
-    /// yearless "февр." repeated across three years was unreadable. The
+    /// yearless month label repeated across three years was unreadable. The
     /// backslash escape renders one visible apostrophe in the label.
     /// </summary>
     [Fact]

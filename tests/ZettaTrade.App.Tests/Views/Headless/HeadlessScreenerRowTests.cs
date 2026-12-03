@@ -183,7 +183,7 @@ public sealed class HeadlessScreenerRowTests
                     new()
                     {
                         Symbol = "BTC/USDT", Price = "97 412,50", Change = "+2,4%",
-                        Volume = "1,2 млрд", Funding = "0,0100%",
+                        Volume = "1,2 млрд", Funding = "0,0100%", // language-lint: allow
                         IsChangeUp = true, IsChangeDown = false,
                         TrendM15 = new ScreenerTrendCellViewModel("Bull", true, false),
                         TrendH1 = new ScreenerTrendCellViewModel("Range", false, false),
@@ -193,7 +193,7 @@ public sealed class HeadlessScreenerRowTests
                     new()
                     {
                         Symbol = "ETH/USDT", Price = "3 612,20", Change = "-1,1%",
-                        Volume = "840 млн", Funding = "0,0095%",
+                        Volume = "840 млн", Funding = "0,0095%", // language-lint: allow
                         IsChangeUp = false, IsChangeDown = true,
                         TrendM15 = new ScreenerTrendCellViewModel("Warming", false, false),
                         TrendH1 = new ScreenerTrendCellViewModel("Warming", false, false),

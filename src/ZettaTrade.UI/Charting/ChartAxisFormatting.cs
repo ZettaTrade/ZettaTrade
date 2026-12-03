@@ -29,15 +29,15 @@ public static class ChartAxisFormatting
 
     /// <summary>
     /// Spans wider than this print month labels with a year: a yearless
-    /// "февр." repeated across three different years was indistinguishable
+    /// month label repeated across three different years was indistinguishable
     /// (the user-reported coarse-end defect).
     /// </summary>
     private static readonly TimeSpan MultiYearSpanThreshold = TimeSpan.FromDays(365);
 
     /// <summary>
-    /// Multi-year span labels read month + short year ("февр. '25"): the
+    /// Multi-year span labels read month + short year ("Feb '25"): the
     /// backslash escape renders ONE visible apostrophe, while quoting pairs
-    /// render nothing at the format's top level ("февр. 25"). Verbatim
+    /// render nothing at the format's top level ("Feb 25"). Verbatim
     /// literal: in a plain one the C# escape would eat the backslash.
     /// </summary>
     private const string MultiYearLabelFormat = @"MMM \'yy";
@@ -62,7 +62,7 @@ public static class ChartAxisFormatting
     /// evenly, so epoch anchoring lands them on the :00/:30 lattice; day
     /// multiples land on whole dates. The calendar scales replace the old
     /// uniform epoch multiples, whose half-year grid drifted the day-of-month
-    /// BACKWARD cycle by cycle ("февр. 6 → 5 → 3") and sliced arbitrary
+    /// BACKWARD cycle by cycle ("Feb 6 → 5 → 3") and sliced arbitrary
     /// weekdays between the Monday-opened weekly candles: weeks anchor on
     /// Mondays, months on month starts, years on January 1st.
     /// </summary>
@@ -202,7 +202,7 @@ public static class ChartAxisFormatting
     /// The label for one time tick, span-aware because a yearless month name
     /// repeated across different years is unreadable: year-scale rungs print
     /// the bare year; spans wider than one year print month + short year
-    /// ("февр. '25"); the rest print month + day for calendar ticks and
+    /// ("Feb '25"); the rest print month + day for calendar ticks and
     /// coinciding midnights (so an intraday grid keeps its day context at
     /// midnight), clock times otherwise. Culture follows the app language
     /// (the caller passes <see cref="ChartTickCulture"/>), and the clock

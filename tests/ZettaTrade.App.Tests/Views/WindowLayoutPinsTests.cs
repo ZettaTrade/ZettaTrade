@@ -313,7 +313,7 @@ public sealed class WindowLayoutPinsTests
 
         en.Should().Contain("collapse", "the note speaks the collapse grammar (T-223)");
         en.Should().Contain("never scrolls", "the window's own no-scroll discipline stays");
-        ru.Should().Contain("ворачиваются", "the ru note speaks the collapse grammar (T-223)");
+        ru.Should().Contain("ворачиваются", "the localized note speaks the collapse grammar (T-223)"); // language-lint: allow
     }
 
     [Fact]

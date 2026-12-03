@@ -43,7 +43,7 @@ public sealed class SettingsViewModelTests
     private static readonly LanguageInfo[] Languages =
     [
         new("en", "English", "English", true),
-        new("ru", "Russian", "Русский", true),
+        new("ru", "Russian", "Русский", true), // language-lint: allow
     ];
 
     [Fact]
