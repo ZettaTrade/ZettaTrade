@@ -1,3 +1,17 @@
+## [0.2.28] - 2026-12-04
+
+Build of board task T-271 (branch `feat/tape-columns`): the trade tape's
+narrow-width fix.
+
+### Fixed
+- Trade tape: at the 160 px minimum the time and price columns shared the
+  same pixels (`12:00:241548.00`), and a long size could reach the price.
+  The columns are now planned from the measured row text: the full clock
+  steps down to `HH:mm`, then out entirely, before the price could touch
+  it, and the price and size keep a real gutter at every width.
+- Tests: the pure column-plan matrix (full/compact/price-only modes and
+  the no-overlap invariants) plus the compact-clock trim.
+
 ## [0.2.27] - 2026-12-04
 
 Build of board task T-269 (branch `feat/design-polish`): phase 2 of the UI

@@ -6992,3 +6992,28 @@ the board and its section below.
   text below 14 px measures 3.5–4.1:1 on the shipped palettes, so armed text states use primary
   ink with a weight shift and the soft tint instead of Accent-colored glyphs.
   Tests: app suite 2673/2673, UI suite 488/488, Livery 63/63.
+
+## T-271 — Trade tape columns collide at the 160 px minimum
+
+- **Branch:** `feat/tape-columns` off `develop` (filed 2026-12-04, the user report).
+- **Status:** done. Canon: built on `feat/tape-columns` off `develop` @ `4d80ad1`; shipped as
+  `0.2.28` (see CHANGELOG.md).
+- **Origin:** at the tape's 160 px minimum the time and price columns share the same pixels —
+  `12:00:24` runs straight into `1548.00`, and a long size can reach the price — because the
+  price is centred on the widget width while every column keeps the full 11 px face.
+- **What:** plan the three columns from the measured row widths: the full clock while it fits,
+  the compact `HH:mm` when it does not, and price + size alone when even that would collide;
+  anchor the price and size with a real gutter so two columns can never share a pixel.
+- **Scope:** `src/ZettaTrade.UI/Charting` (the widget and the new column plan), its tests; no
+  public contract change.
+- **Acceptance:** at every width from 160 px up no two columns share a pixel; the full
+  `HH:mm:ss` clock returns as soon as the width allows it.
+- **Tests:** the pure column-plan matrix (full/compact/price-only modes and the no-overlap
+  invariants) plus the existing page-layout suite.
+- **Result:** the tape measures the visible page once per frame and plans the three anchors from
+  the widest row text. The full clock draws while it clears the price by the 10 px gutter; at
+  160 px the reported values fall to `HH:mm`, and price + size stay alone when even that would
+  collide. The price and size are right-aligned with the gutter at every width, so the reported
+  `12:00:241548.00` can no longer happen. Tests: the new pure column-plan matrix (the three
+  modes, the 160–320 px no-overlap invariant, the reported case and the compact trim) plus the
+  existing page-layout suite; app 2673/2673 and UI 496/496 green.
