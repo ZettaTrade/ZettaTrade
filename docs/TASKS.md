@@ -274,6 +274,7 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | done | T-267 |
 | T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | done | T-268 |
 | T-270 Usability check with 3–5 traders over five core tasks (the T-269 close-out) | feat/usability-study | planned | T-269 |
+| T-271 Trade tape columns collide at the 160 px minimum (the user report 2026-12-04) | feat/tape-columns | done | T-269 |
 
 ## Code review 2026-11-04 — findings index (source of T-046…T-062)
 
