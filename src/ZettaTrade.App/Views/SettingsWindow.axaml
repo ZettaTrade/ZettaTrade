@@ -39,7 +39,7 @@
              the kit's soft tint (the T-183 vocabulary — never a solid flash),
              the selected item holds the tint and carries the 3 px Accent
              tick (the theme's own left-pipe part, re-shaped), and the
-             keyboard focus rides the Highlight ring. The arrow keys walk
+             keyboard focus rides the Accent ring. The arrow keys walk
              the rail and the selection follows the directional focus (the
              TabItem/TabControl focus-selection contract), so the rail is
              reachable and operable without a mouse. -->
@@ -81,7 +81,7 @@
             <Setter Property="Background" Value="{DynamicResource ButtonHoverTint}" />
         </Style>
         <Style Selector="TabItem.rail-item:focus /template/ Border#PART_LayoutRoot">
-            <Setter Property="BorderBrush" Value="{DynamicResource Highlight}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
         </Style>
         <!-- The selected item's tick: the theme's own left pipe re-shaped —
              3 px wide, the Accent fill, the rounded ends. The negative left
@@ -108,6 +108,7 @@
              checked state of its own, so the state rides a class). -->
         <Style Selector="Button.pair-star">
             <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
         </Style>
         <!-- T-181: the explicit interaction siblings (the window-scoped
@@ -115,7 +116,7 @@
              the quiet star answers the pointer itself): the glyph
              brightens to the primary text ink on hover and holds it
              through the press (the copy-pin's quiet-control language);
-             the armed state stays gold — its block rides after, so the
+             the armed state rides the Accent role — its block rides after, so the
              pinned star never greys under the pointer. -->
         <Style Selector="Button.pair-star:pointerover">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -124,7 +125,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
         </Style>
         <Style Selector="Button.pair-star.on">
-            <Setter Property="Foreground" Value="{DynamicResource Highlight}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
         </Style>
     </Window.Styles>
 
@@ -2221,18 +2222,26 @@
                 BorderBrush="{DynamicResource Border}"
                 BorderThickness="0,1,0,0"
                 Padding="16,12">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceM}" HorizontalAlignment="Right">
-                <Button x:Name="CloseButton"
-                        Content="{loc:Localized Settings.Close}"
-                        MinWidth="90"
-                        Click="OnCloseClick" />
-                <Button x:Name="SaveButton"
-                        Classes="primary"
-                        AutomationProperties.AutomationId="SaveButton"
-                        Content="{loc:Localized Settings.Save}"
-                        MinWidth="90"
-                        Click="OnSaveClick" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceM}">
+                <TextBlock Grid.Column="0"
+                           Text="{loc:Localized Settings.SaveModel.Hint}"
+                           Foreground="{DynamicResource TextSecondary}"
+                           FontSize="{StaticResource CaptionFontSize}"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource SpaceM}">
+                    <Button x:Name="CloseButton"
+                            Content="{loc:Localized Settings.Close}"
+                            MinWidth="90"
+                            Click="OnCloseClick" />
+                    <Button x:Name="SaveButton"
+                            Classes="primary"
+                            AutomationProperties.AutomationId="SaveButton"
+                            Content="{loc:Localized Settings.Save}"
+                            MinWidth="90"
+                            Click="OnSaveClick" />
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Window>

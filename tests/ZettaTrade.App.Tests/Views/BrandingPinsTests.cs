@@ -98,13 +98,13 @@ public sealed class BrandingPinsTests
             "<livery:WindowChrome.Logo>",
             "the shell's strip shows the mark through the kit's WindowChrome.Logo contract");
 
-        // The mark rides the palette keys (the tile Highlight, the Z the
+        // The mark rides the palette keys (the tile Accent, the Z the
         // derived readable caption ink — the scored pairing), never a hex
         // literal: the strip retints with the theme.
-        main.Should().Contain("CornerRadius=\"3\" Background=\"{DynamicResource Highlight}\"",
-            "the logomark's tile is the palette's on-state accent");
-        main.Should().Contain("Stroke=\"{DynamicResource ChipForeground}\"",
-            "the logomark's Z reads through the derived readable caption ink");
+        main.Should().Contain("CornerRadius=\"3\" Background=\"{DynamicResource Accent}\"",
+            "the logomark's tile is the chrome accent");
+        main.Should().Contain("Stroke=\"{DynamicResource AccentForeground}\"",
+            "the logomark's Z reads through the derived readable accent ink");
     }
 
     /// <summary>

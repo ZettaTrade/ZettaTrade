@@ -71,13 +71,13 @@
                                                VerticalAlignment="Top" />
                                     <Border Grid.Column="1"
                                             CornerRadius="6"
-                                            Background="{DynamicResource Highlight}"
+                                            Background="{DynamicResource Accent}"
                                             Padding="4,4"
                                             IsVisible="{Binding HasCountBadge}"
                                             VerticalAlignment="Top">
                                         <TextBlock Text="{Binding Count}"
                                                    FontSize="{StaticResource CaptionFontSize}"
-                                                   Foreground="{DynamicResource Background}" />
+                                                   Foreground="{DynamicResource AccentForeground}" />
                                     </Border>
                                     <TextBlock Grid.Column="2"
                                                Text="{Binding Summary}"

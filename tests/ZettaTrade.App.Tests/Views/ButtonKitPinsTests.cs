@@ -152,7 +152,7 @@ public sealed class ButtonKitPinsTests
             "the card padding keeps its on-scale steps");
 
         // The card answers the pointer itself: the derived tints on
-        // hover/press, the Highlight ring on keyboard focus.
+        // hover/press, the Accent ring on keyboard focus.
         BlockOf(main, "Button.quiet:pointerover > Border.toast-card").Should().Contain(
             "<Setter Property=\"Background\" Value=\"{DynamicResource ButtonHoverTint}\" />",
             "the card's hover is the derived soft tint");
@@ -160,7 +160,7 @@ public sealed class ButtonKitPinsTests
             "<Setter Property=\"Background\" Value=\"{DynamicResource ButtonPressedTint}\" />",
             "the card's press is the stronger tint step");
         BlockOf(main, "Button.quiet:focus > Border.toast-card").Should().Contain(
-            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Highlight}\" />",
+            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\" />",
             "the keyboard focus ring lands on the card — the marker the chrome-free button cannot draw itself");
     }
 

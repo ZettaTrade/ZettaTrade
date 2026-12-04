@@ -87,11 +87,14 @@ public sealed class ChartToolbarPinsTests
             "<MenuFlyout>",
             "the tools ride a menu flyout");
         block.Should().Contain(
-            "Stroke=\"{DynamicResource TextPrimary}\"",
-            "the tools glyph draws like the strip's: an explicit stroke, no inheritance chain");
-        block.Should().Contain(
             "StrokeThickness=\"1.5\"",
             "the tools glyph keeps the strip's stroke weight");
+        source.Should().Contain(
+            "<Style Selector=\"Button#DrawingToolsButton Path\">",
+            "the tools glyph draws like the strip's: an explicit palette stroke, no inheritance chain");
+        source.Should().Contain(
+            "<Style Selector=\"Button#DrawingToolsButton.on Path\">",
+            "the armed tools glyph answers in the accent ink");
 
         foreach (var (tool, parameter) in new[]
                  {

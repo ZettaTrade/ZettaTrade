@@ -1,7 +1,11 @@
 namespace ZettaTrade.App.Tests.Views;
 
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Xunit;
 using ZettaTrade.UI.Resources;
@@ -100,6 +104,39 @@ public sealed class AccessibilityPinsTests
                 $"Header=\"{{loc:Localized {key}}}\"",
                 "'{0}' names its menu item through the header", key);
         }
+    }
+
+    /// <summary>
+    /// Every icon-only button in every view carries an automation name:
+    /// the source walk covers the views the per-control pins above do not
+    /// name one by one, so a new glyph button cannot ship unnamed (T-269).
+    /// </summary>
+    [Fact]
+    public void EveryIconOnlyButton_CarriesItsAutomationName()
+    {
+        var viewsRoot = Path.Combine(RepoRoot, "src", "ZettaTrade.App", "Views");
+        var offenders = new List<string>();
+
+        foreach (var path in Directory.EnumerateFiles(viewsRoot, "*.axaml", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(path);
+            foreach (Match match in Regex.Matches(
+                         source,
+                         "<(?:Button|ToggleButton)\\b[^>]*Classes=\"[^\"]*\\bicon\\b[^\"]*\"[^>]*>",
+                         RegexOptions.Singleline))
+            {
+                if (match.Value.Contains("AutomationProperties.Name", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var line = source[..match.Index].Count(static character => character == '\n') + 1;
+                offenders.Add($"{Path.GetFileName(path)}:{line}");
+            }
+        }
+
+        offenders.Should().BeEmpty(
+            "every icon-only control carries its automation name — a glyph alone is not a name");
     }
 
     [Fact]

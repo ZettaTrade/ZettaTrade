@@ -203,8 +203,11 @@ public sealed class SurfaceStrayPinsTests
             "the class never paints — the generic hover/focus stay alive");
         var armed = BlockOf(chart, "<Style Selector=\"Button.overlay-toggle.on\">");
         armed.Should().Contain(
-            "<Setter Property=\"Foreground\" Value=\"{DynamicResource Highlight}\" />",
-            "the armed toggle answers in the kit's on-ink");
+            "<Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimary}\" />",
+            "the armed toggle answers in the primary ink over the soft accent tint");
+        armed.Should().Contain(
+            "<Setter Property=\"FontWeight\" Value=\"SemiBold\" />",
+            "the armed state also carries the weight shift, so it never rests on color alone");
         chart.IndexOf(armed, StringComparison.Ordinal).Should().BeGreaterThan(
             chart.IndexOf(rest, StringComparison.Ordinal),
             "the armed sibling rides after the rest — the on-state wins the ink race");

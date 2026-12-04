@@ -91,65 +91,65 @@
             <UniformGrid Grid.Row="0" Columns="5" Rows="3" Margin="0,4,0,0">
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Trades}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding TradesText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding TradesText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Wins}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding WinsText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding WinsText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Losses}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding LossesText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding LossesText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.WinRate}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding WinRateText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding WinRateText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.ProfitFactor}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding ProfitFactorText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding ProfitFactorText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.AverageWinner}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding AverageWinnerText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding AverageWinnerText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.AverageLoser}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding AverageLoserText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding AverageLoserText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.MaxDrawdown}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding MaxDrawdownText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding MaxDrawdownText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Realized}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding RealizedText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding RealizedText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource DisplayFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Volume}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding VolumeText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding VolumeText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <!-- T-251: the risk-relative tiles — the per-trade ratios and
                      the R-multiple distribution over the stop-carrying trades. -->
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Sharpe}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding SharpeText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SharpeText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.Sortino}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding SortinoText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SortinoText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.AverageR}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding AverageRText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding AverageRText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.BestR}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding BestRText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding BestRText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource SpaceXs}" Margin="0,0,8,4">
                     <TextBlock Text="{loc:Localized Stats.WorstR}" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock Text="{Binding WorstRText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding WorstRText}" FontFamily="{StaticResource NumericFont}" FontSize="{StaticResource HeadlineFontSize}" FontWeight="SemiBold" />
                 </StackPanel>
             </UniformGrid>
 
