@@ -23,14 +23,14 @@
     <!-- The strip's logomark (T-162): the palette-tinted twins of the
          brand geometry (Assets/zettatrade-mark.svg, divided by four — the
          14px tile centered in the slot's 16px reads the same inset) — the
-         Highlight tile with the Z in the derived readable caption ink, the
+         Accent tile with the AccentForeground caption ink, the
          scored pairing. The slot is the kit's: hit-invisible by contract,
          the strip keeps its drag surface. -->
     <livery:WindowChrome.Logo>
         <Panel Width="14" Height="14">
-            <Border CornerRadius="3" Background="{DynamicResource Highlight}" />
+            <Border CornerRadius="3" Background="{DynamicResource Accent}" />
             <Path Data="M4,4 H10 L4,10 H10"
-                  Stroke="{DynamicResource ChipForeground}"
+                  Stroke="{DynamicResource AccentForeground}"
                   StrokeThickness="1.5"
                   StrokeJoin="Round"
                   StrokeLineCap="Round" />
@@ -132,15 +132,21 @@
             <Setter Property="Background" Value="{DynamicResource ButtonPressedTint}" />
         </Style>
         <Style Selector="Button.quiet:focus > Border.toast-card">
-            <Setter Property="BorderBrush" Value="{DynamicResource Highlight}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
         </Style>
         <!-- The update chip (T-213): the Livery chip class carries the
              shape and the derived caption treatment; the app-local state
-             class picks the prompt fill — the Highlight key the T-152
-             contrast publisher scores its caption against (light 4.83,
-             dark 5.58 worst-case over this exact pair). -->
+             class picks the prompt fill — the Accent role (T-269) and the
+             AccentForeground ink the T-152 publisher scores against that
+             exact fill. -->
         <Style Selector="Border.chip.update">
-            <Setter Property="Background" Value="{DynamicResource Highlight}" />
+            <Setter Property="Background" Value="{DynamicResource Accent}" />
+        </Style>
+        <!-- The kit's chip caption rides ChipForeground, the derivation
+             scored against the state fills; the update chip's Accent fill
+             needs the pair scored against Accent instead (T-269). -->
+        <Style Selector="Border.chip.update > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
         </Style>
     </Window.Styles>
 
@@ -903,13 +909,13 @@
                                            VerticalAlignment="Center" />
                                 <Border Grid.Column="1"
                                         CornerRadius="6"
-                                        Background="{DynamicResource Highlight}"
+                                        Background="{DynamicResource Accent}"
                                         Padding="4,4"
                                         IsVisible="{Binding HasCountBadge}"
                                         VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Count}"
                                                FontSize="{StaticResource CaptionFontSize}"
-                                               Foreground="{DynamicResource ChipForeground}" />
+                                               Foreground="{DynamicResource AccentForeground}" />
                                 </Border>
                                 <TextBlock Grid.Column="2"
                                            Text="{Binding Summary}"
@@ -964,15 +970,16 @@
                         <!-- The pick hints (T-124 compare, T-196 watchlist): while the
                              palette rides a pick, the rows rank the current exchange
                              only and Enter completes the ride instead of switching
-                             the workspace. -->
+                             the workspace. The primary ink carries the instruction
+                             (T-269: Accent text fails AA at the caption size). -->
                         <TextBlock Grid.Row="2"
                                    Text="{loc:Localized Palette.CompareHint}"
-                                   Foreground="{DynamicResource Highlight}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    FontSize="{StaticResource CaptionFontSize}"
                                    IsVisible="{Binding Palette.IsPickingCompare}" />
                         <TextBlock Grid.Row="2"
                                    Text="{loc:Localized Palette.WatchlistHint}"
-                                   Foreground="{DynamicResource Highlight}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    FontSize="{StaticResource CaptionFontSize}"
                                    IsVisible="{Binding Palette.IsPickingWatchlist}" />
                         <Grid Grid.Row="3">
@@ -1034,7 +1041,7 @@
                                                      in-memory session list. -->
                                                 <TextBlock Grid.Column="0"
                                                            Text="★"
-                                                           Foreground="{DynamicResource Highlight}"
+                                                           Foreground="{DynamicResource Accent}"
                                                            VerticalAlignment="Center"
                                                            IsVisible="{Binding IsFavorite}" />
                                                 <TextBlock Grid.Column="1"

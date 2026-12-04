@@ -40,24 +40,52 @@
         <!-- The overlay toggles (T-182): the chart's quiet overlay switches
              read dim ink at rest — the palette's own secondary role, so a
              theme retints the rest state deliberately — and the armed state
-             answers in the kit's on-ink. The window-scoped rest would defeat
-             the app-scoped .on (the T-181 mechanism), so the class ships its
-             own .on sibling explicitly; no Background setter rides the
-             class, so the generic hover/focus stay alive. -->
+             answers in the primary ink over the soft Accent tint with a
+             semibold weight. Accent stays a fill/ring role (T-269): as 11-13
+             px text it reads below AA on every shipped palette. The
+             window-scoped rest would defeat the app-scoped .on (the T-181
+             mechanism), so the class ships its own .on sibling explicitly. -->
         <Style Selector="Button.overlay-toggle">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
         </Style>
         <Style Selector="Button.overlay-toggle.on">
-            <Setter Property="Foreground" Value="{DynamicResource Highlight}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="{DynamicResource ButtonHoverTint}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.overlay-toggle.on:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ButtonHoverTint}" />
+        </Style>
+        <Style Selector="Button.overlay-toggle.on:pressed">
+            <Setter Property="Background" Value="{DynamicResource ButtonPressedTint}" />
+        </Style>
+        <!-- The armed drawing tool (T-269): the kit's generic .on still
+             speaks Highlight; the app's active chrome rides Accent, so the
+             armed pencil takes the accent stroke over the soft tint. The
+             glyph is non-text, so Accent's 3:1 UI contrast is the bar. -->
+        <Style Selector="Button#DrawingToolsButton Path">
+            <Setter Property="Stroke" Value="{DynamicResource TextPrimary}" />
+        </Style>
+        <Style Selector="Button#DrawingToolsButton.on">
+            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button#DrawingToolsButton.on Path">
+            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+        </Style>
+        <Style Selector="Button#DrawingToolsButton.on /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ButtonHoverTint}" />
         </Style>
         <!-- The compact header's price read (T-268): the last price carries
              the title ink and a semibold weight, the change tints by its own
              sign. Both are scoped to the panel so the detached window keeps
              the same read without the main window's styles. -->
         <Style Selector="TextBlock.chart-last-price">
-            <Setter Property="FontSize" Value="{StaticResource SubtitleStrongFontSize}" />
+            <Setter Property="FontFamily" Value="{StaticResource NumericFont}" />
+            <Setter Property="FontSize" Value="{StaticResource DisplayFontSize}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -132,7 +160,7 @@
                     AutomationProperties.Name="{loc:Localized Chart.SymbolChip.Tip}">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceXs}">
                     <TextBlock Text="★"
-                               Foreground="{DynamicResource Highlight}"
+                               Foreground="{DynamicResource Accent}"
                                FontSize="{StaticResource SubtitleStrongFontSize}"
                                VerticalAlignment="Center"
                                IsVisible="{Binding SymbolChipFavorite}" />
@@ -344,8 +372,7 @@
                 </Button.Flyout>
                 <Path Stretch="None"
                       StrokeThickness="1.5"
-                      Stroke="{DynamicResource TextPrimary}"
-                      Data="M 1.5 10.5 L 10.5 1.5 M 1.5 1.5 L 10.5 10.5" />
+                      Data="M 2 10 L 2.7 7.5 L 8.5 1.7 L 10.3 3.5 L 4.5 9.3 Z M 7.6 2.6 L 9.4 4.4" />
             </Button>
             </Grid>
         </Grid>

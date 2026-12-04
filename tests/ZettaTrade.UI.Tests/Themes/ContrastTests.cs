@@ -30,9 +30,10 @@ public sealed class ContrastTests
     /// <summary>
     /// The pairs a theme must serve, foreground over background within the
     /// theme's own surfaces: the body/secondary text on the free-standing
-    /// surfaces, the title-bar strip pair, the toggle-on accent text, the
-    /// error line, the gold accent the on-state toggles and the palette's
-    /// compare hint carry, and the signal family the tape and candles ride.
+    /// surfaces and the title-bar strip (the settings footer's 11 px hint),
+    /// the toggle-on accent text, the error line, the data highlight the
+    /// VWAP/session reads carry, and the signal family the tape and candles
+    /// ride.
     /// </summary>
     private static readonly (string Foreground, string Background, double Minimum, string Role)[] RequiredPairs =
     [
@@ -41,11 +42,12 @@ public sealed class ContrastTests
         ("TextPrimary", "Accent", TextMinimum, "text over the accent fill (hover states)"),
         ("TextSecondary", "Background", TextMinimum, "secondary text"),
         ("TextSecondary", "Surface", TextMinimum, "secondary text"),
+        ("TextSecondary", "TitleBar", TextMinimum, "smallest text on the title-bar strip"),
         ("TitleBarText", "TitleBar", TextMinimum, "title-bar strip text"),
         ("Error", "Background", TextMinimum, "error line text"),
         ("Error", "Surface", TextMinimum, "error line text on surface"),
-        ("Highlight", "Background", TextMinimum, "accent as on-state text (viewport hint)"),
-        ("Highlight", "Surface", TextMinimum, "accent as on-state text"),
+        ("Highlight", "Background", TextMinimum, "data highlight text (VWAP, sessions)"),
+        ("Highlight", "Surface", TextMinimum, "data highlight text"),
         ("Buy", "Background", SignalMinimum, "signal color family (tape glyphs, fills)"),
         ("Sell", "Background", SignalMinimum, "signal color family"),
         ("CandleUp", "Background", SignalMinimum, "signal color family"),

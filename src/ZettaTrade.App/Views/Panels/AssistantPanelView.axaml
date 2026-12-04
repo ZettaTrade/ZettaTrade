@@ -9,8 +9,8 @@
         <!--
         The message bubbles (T-158): the authorship reads without labels —
         the position (the trader's turn right, everything the panel itself
-        says left) and the tint carry it. The user turn rides the Highlight
-        fill with the derived ChipForeground caption (the T-152-scored
+        says left) and the tint carry it. The user turn rides the Accent
+        fill with the derived AccentForeground caption (the T-152-scored
         pairing, the same one the kit blesses for chips), the assistant's
         answer rides the Surface card over the window background with the
         explicit TextPrimary, and an honest failure line renders bare (no
@@ -30,8 +30,8 @@
             <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimary}" />
         </Style>
         <Style Selector="Border.message.user">
-            <Setter Property="Background" Value="{DynamicResource Highlight}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ChipForeground}" />
+            <Setter Property="Background" Value="{DynamicResource Accent}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentForeground}" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style Selector="Border.message.error">
@@ -58,7 +58,7 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Border.message.user Path.copy-glyph">
-            <Setter Property="Stroke" Value="{DynamicResource ChipForeground}" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentForeground}" />
         </Style>
         <Style Selector="Border.message.assistant Path.copy-glyph">
             <Setter Property="Stroke" Value="{DynamicResource TextPrimary}" />

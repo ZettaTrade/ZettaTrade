@@ -129,8 +129,19 @@ public sealed class ScreenerViewModel : ReactiveObject
     public bool HasRows
     {
         get => _hasRows;
-        private set => this.RaiseAndSetIfChanged(ref _hasRows, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _hasRows, value);
+            this.RaisePropertyChanged(nameof(IsNoMatches));
+        }
     }
+
+    /// <summary>
+    /// Whether the feed is live but the standing preset filter left no
+    /// rows: the honest no-matches line, distinct from the catalog and
+    /// waiting states that carry their own reason.
+    /// </summary>
+    public bool IsNoMatches => IsLive && !HasRows;
 
     /// <summary>
     /// Whether the feed's page is live: the preset picker and the sortable
@@ -140,7 +151,11 @@ public sealed class ScreenerViewModel : ReactiveObject
     public bool IsLive
     {
         get => _isLive;
-        private set => this.RaiseAndSetIfChanged(ref _isLive, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isLive, value);
+            this.RaisePropertyChanged(nameof(IsNoMatches));
+        }
     }
 
     /// <summary>Whether the feed is armed but unpriced: the waiting line replaces the table.</summary>

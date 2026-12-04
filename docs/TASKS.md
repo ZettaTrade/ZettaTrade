@@ -272,7 +272,8 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-266 UpdateStage venue-consent fact: the order-sensitive timing flake (filed 2026-11-15) | feat/update-consent-flake | done | T-258 |
 | T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | done | - |
 | T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | done | T-267 |
-| T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | planned | T-268 |
+| T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | done | T-268 |
+| T-270 Usability check with 3–5 traders over five core tasks (the T-269 close-out) | feat/usability-study | planned | T-269 |
 
 ## Code review 2026-11-04 — findings index (source of T-046…T-062)
 
@@ -417,31 +418,5 @@ outright defects and overflow, phase 1 restructures the workspace, phase 2 tunes
 Rows start `planned`; phase 0 is the recommended first cut.
 
 ---
-
-## T-269 — UI declutter phase 2: design-system polish
-
-- **Branch:** `feat/design-polish` off `develop` (queued 2026-12-03, the UI review; after T-268).
-- **Origin:** the type ramp is 11/13/14/16 with no display step, so prices and PnL cannot outrank
-  labels; blue (`Accent`) and yellow (`Highlight`) both mean "active", and yellow also paints VWAP,
-  sessions, favorites and the update chip; settings carry developer prose; several windows lack
-  empty states; the "30" minutes field is unlabeled.
-- **What:**
-  - Typography: add a display step (20/24) for last price, PnL and headline stats; panel titles
-    drop to 12–13 medium in secondary ink. The tokens land in the Livery satellite first; this
-    task carries the one-line consuming bump and the in-tree application.
-  - Accent roles: blue = primary action, yellow = data highlight, green/red = direction; remove
-    yellow from chrome (toggles, favorites, chips) and audit every use.
-  - Content: settings paragraphs become tooltips or docs links, sentence case, one hint line per
-    field; state the save model (theme/language instant, pairs on Save) or unify it.
-  - Empty/loading/error states across the secondary windows.
-  - Accessibility: label the minutes field, check 11 px contrast, name every icon-only control.
-  - A usability check with 3–5 traders over five tasks (place an order, add a symbol, switch
-    timeframe, find an overlay, manage a list), recorded in the close-out section.
-- **Scope:** the Livery satellite (tokens) plus the consuming bump, views, resx en+ru, docs.
-- **Acceptance:** one accent role per color; the display step is used by every headline number; no
-  settings paragraph longer than two lines; icon-only controls named; AA contrast at the smallest
-  text size; the usability notes land in the close-out.
-- **Tests:** Livery token tests in the satellite; the in-tree a11y checks that already exist; the
-  usability notes are a docs artifact, not an automated test.
 
 ---

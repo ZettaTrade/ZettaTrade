@@ -7,8 +7,8 @@ using FluentAssertions;
 using Xunit;
 
 /// <summary>
-/// The chat bubble pins (T-158): the assistant chat speaks bubbles — the
-/// trader's turn right on the Highlight fill with the derived ChipForeground
+/// The chat bubble pins (T-158): the assistant chat speaks bubbles - the
+/// trader's turn right on the Accent fill with the derived AccentForeground
 /// caption (the T-152-scored pairing, the kit's chip treatment), the
 /// assistant's answer left on the Surface card, an honest failure line bare
 /// in the Error color, each row's header (role, moment, copy) carried INSIDE
@@ -75,12 +75,12 @@ public sealed class ChatBubblePinsTests
     [Fact]
     public void TheBubbleVariants_RideTheScoredInkPairings()
     {
-        // The user turn: the Highlight fill with the derived ChipForeground
-        // caption — the exact pairing the T-152 contrast publisher scores
-        // (and the same one the kit blesses for chips), positioned right.
+        // The user turn: the Accent fill with the derived AccentForeground
+        // caption - the exact pairing the T-269 publisher scores against
+        // the chrome accent, positioned right.
         var userBlock = StyleBlock(PanelXaml, "Border.message.user");
-        userBlock.Should().Contain("Property=\"Background\" Value=\"{DynamicResource Highlight}\"");
-        userBlock.Should().Contain("Property=\"TextElement.Foreground\" Value=\"{DynamicResource ChipForeground}\"");
+        userBlock.Should().Contain("Property=\"Background\" Value=\"{DynamicResource Accent}\"");
+        userBlock.Should().Contain("Property=\"TextElement.Foreground\" Value=\"{DynamicResource AccentForeground}\"");
         userBlock.Should().Contain("<Setter Property=\"HorizontalAlignment\" Value=\"Right\" />");
 
         // The assistant's answer: the Surface card with the explicit
@@ -94,11 +94,11 @@ public sealed class ChatBubblePinsTests
         errorBlock.Should().Contain("Property=\"Background\" Value=\"Transparent\"");
         errorBlock.Should().Contain("Property=\"TextElement.Foreground\" Value=\"{DynamicResource Error}\"");
 
-        // The unscored pairing stays out: never Accent fill under a
-        // chip-scored caption (the light palette fails it, T-152).
-        PanelXaml.Should().NotContain(
-            "DynamicResource Accent",
-            "the Accent fill has no contrast score against ChipForeground — the bubbles ride the scored keys only");
+        // The caption never falls back to the chip ink: the Accent fill
+        // pairs with AccentForeground (T-269), the derivation's scored pair.
+        userBlock.Should().NotContain(
+            "DynamicResource ChipForeground",
+            "the Accent fill scores against AccentForeground, never the chip ink");
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class ChatBubblePinsTests
         // Foreground inheritance chain would leak the platform button
         // chrome's foreground instead).
         StyleBlock(source, "Border.message.user Path.copy-glyph")
-            .Should().Contain("Property=\"Stroke\" Value=\"{DynamicResource ChipForeground}\"");
+            .Should().Contain("Property=\"Stroke\" Value=\"{DynamicResource AccentForeground}\"");
         StyleBlock(source, "Border.message.assistant Path.copy-glyph")
             .Should().Contain("Property=\"Stroke\" Value=\"{DynamicResource TextPrimary}\"");
         StyleBlock(source, "Border.message.error Path.copy-glyph")

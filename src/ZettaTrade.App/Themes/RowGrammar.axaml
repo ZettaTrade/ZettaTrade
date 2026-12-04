@@ -73,7 +73,7 @@
          its only loud moment, so Reverse (the two-step gated flip) is
          never the busiest element on its row. The transparent rest borders
          keep the T-110 focus ring reachable: the :focus style re-arms the
-         Highlight border. -->
+         Accent border. -->
     <Style Selector="Button.row-action">
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="MinWidth" Value="64" />
@@ -82,7 +82,7 @@
     </Style>
     <Style Selector="Button.row-action:pointerover">
         <Setter Property="Background" Value="{DynamicResource Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Highlight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     </Style>
     <Style Selector="Button.row-action.secondary">
         <Setter Property="Background" Value="Transparent" />
@@ -114,6 +114,6 @@
         <Setter Property="Foreground" Value="{DynamicResource Error}" />
     </Style>
     <Style Selector="Button.row-action.destructive:focus">
-        <Setter Property="BorderBrush" Value="{DynamicResource Highlight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     </Style>
 </Styles>

@@ -116,13 +116,13 @@ public sealed class ChipForegroundPublishTests
 
             await Run(() =>
             {
-                foreach (var (theme, expectedFg) in new (string Theme, string Fg)[]
+                foreach (var (theme, expectedFg, expectedAccentFg) in new (string Theme, string Fg, string AccentFg)[]
                          {
-                             ("dark", "#000000"),
-                             ("light", "#ffffff"),
-                             ("midnight", "#000000"),
-                             ("oled", "#000000"),
-                             ("trading-pro", "#000000"),
+                             ("dark", "#000000", "#ffffff"),
+                             ("light", "#ffffff", "#000000"),
+                             ("midnight", "#000000", "#ffffff"),
+                             ("oled", "#000000", "#ffffff"),
+                             ("trading-pro", "#000000", "#ffffff"),
                          })
                 {
                     manager.ApplyThemeAsync(theme).GetAwaiter().GetResult();
@@ -132,6 +132,12 @@ public sealed class ChipForegroundPublishTests
                     fg.Should().Be(
                         Color.Parse(expectedFg),
                         "the {0} apply must publish the readable candidate", theme);
+
+                    var accentFg = ((SolidColorBrush)app.Resources[
+                        ChipForegroundPublisher.AccentForegroundResourceKey]!).Color;
+                    accentFg.Should().Be(
+                        Color.Parse(expectedAccentFg),
+                        "the {0} accent ink must read over its own blue fill", theme);
 
                     foreach (var fillKey in new[] { "CandleUp", "Highlight", "Error" })
                     {
@@ -144,6 +150,14 @@ public sealed class ChipForegroundPublishTests
                             fillKey,
                             ratio);
                     }
+
+                    var accent = (Color)app.Resources["Accent"]!;
+                    var accentRatio = Contrast.Ratio(Hex(accentFg), Hex(accent));
+                    accentRatio.Should().BeGreaterThanOrEqualTo(
+                        4.5,
+                        "the {0} accent ink over the applied Accent fill reads {1:F2}:1",
+                        theme,
+                        accentRatio);
                 }
             });
         }

@@ -81,6 +81,14 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </ScrollViewer>
+            <!-- The empty roster: the table's columns stay on screen, this
+                 line carries the next step while no alert exists yet. -->
+            <TextBlock Grid.Row="1"
+                       Text="{loc:Localized Alert.Empty}"
+                       Foreground="{DynamicResource TextSecondary}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding !HasRows}" />
         </Grid>
 
         <!-- The editor: the selected row's facts (a fresh create composes from

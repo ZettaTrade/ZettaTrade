@@ -238,15 +238,8 @@ public sealed class TableGrammarPinsTests
             .ToList();
         borderSetters.Should().NotBeEmpty("the family always owns its border plan")
             .And.OnlyContain(
-                value => value == "Transparent" || value == "{DynamicResource Highlight}",
+                value => value == "Transparent" || value == "{DynamicResource Accent}",
                 "the borders stay invisible at rest; only the T-110 focus ring re-arms them");
-
-        foreach (var block in destructiveBlocks)
-        {
-            block.Should().NotContain(
-                "{DynamicResource Accent}",
-                "the destructive never takes the hover fill");
-        }
 
         // The rest state is the quiet text; the hover tints the text with
         // the danger color (the same reading the strip-close icon has).
@@ -257,7 +250,7 @@ public sealed class TableGrammarPinsTests
             "<Setter Property=\"Foreground\" Value=\"{DynamicResource Error}\" />",
             "the danger reads on hover only");
         ExtractStyleBlock(GrammarXaml, "Button.row-action.destructive:focus").Should().Contain(
-            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Highlight}\" />",
+            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\" />",
             "the transparent rest border keeps the T-110 focus ring reachable");
     }
 

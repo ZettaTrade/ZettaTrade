@@ -98,16 +98,16 @@ public sealed class InteractionVariantPinsTests
         var source = File.ReadAllText(
             Path.Combine(AppProjectDirectory, "Views", "NewOrderDialogWindow.axaml"));
 
-        // The hover answers through the kit's emphasis ring (the row
+        // The hover answers through the chrome accent ring (the row
         // grammar's own hover border), the press through the strip's dim
         // step — the palette-keyed shift the acceptance's contrast rule
         // holds (the state fills stay, so the scored chip pairs stay).
         BlockOf(source, "Button.side:pointerover").Should().Contain(
-            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Highlight}\" />",
-            "the side segments' hover rides the kit's emphasis ring");
+            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\" />",
+            "the side segments' hover rides the chrome accent ring");
         BlockOf(source, "Button.cta:pointerover").Should().Contain(
-            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Highlight}\" />",
-            "the CTA's hover rides the kit's emphasis ring");
+            "<Setter Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\" />",
+            "the CTA's hover rides the chrome accent ring");
         BlockOf(source, "Button.side:pressed").Should().Contain(
             "<Setter Property=\"Opacity\" Value=\"0.8\" />",
             "the side segments' press rides the strip's dim step");
