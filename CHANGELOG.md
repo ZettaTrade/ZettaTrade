@@ -1,3 +1,36 @@
+## [0.2.27] - 2026-12-04
+
+Build of board task T-269 (branch `feat/design-polish`): phase 2 of the UI
+declutter — the design-system polish. Consumes Livery 0.1.18.
+
+### Changed
+- Typography: the kit gains the display pair (`HeadlineFontSize` 20,
+  `DisplayFontSize` 24). The chart's last price and the trade-statistics
+  headline numbers ride the display step; stat tiles ride the headline
+  step; panel titles drop to 13 px medium in secondary ink, so labels stop
+  outranking the numbers.
+- Accent roles: blue (`Accent`) now means chrome — focus rings, armed
+  toggles, favorites, badges, the update chip, the logo tile and the
+  trader's chat turn. Yellow (`Highlight`) stays the data highlight: VWAP,
+  session reads and the watchlist sparkline. Accent-filled marks read
+  through the derived `AccentForeground`, scored per theme in the same
+  theme-apply pass.
+- Settings: the long developer paragraphs became one-to-two-line hints
+  (the full detail stays in tooltips), sentence case, one hint per field.
+  The footer states the save model: Save applies the settings; secrets and
+  hotkey edits store immediately.
+- Drawing tools: the crossed-lines glyph is a pencil in the same 12×12
+  stroke style; the armed tool takes the accent stroke over the soft tint.
+- Empty states: the alerts log and the screener's live-no-match page say
+  what is missing instead of showing a blank body.
+
+### Added
+- `Settings.SaveModel.Hint`, `Screener.NoMatches` and `Alert.Empty` in
+  en+ru; fourteen settings and notifier hints are shortened in both
+  catalogs.
+- A source-walk test that fails on an unnamed icon-only button in any view,
+  and the `AccentForeground` per-theme pins with AA ratio assertions.
+
 ## [0.2.26] - 2026-12-03
 
 Build of board task T-268 (branch `feat/workspace-declutter`): phase 1 of the

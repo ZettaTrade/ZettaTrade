@@ -6945,3 +6945,50 @@ the board and its section below.
   to 240/200 px and the assistant becomes a drawer; crossing back restores the captured widths
   without a settings write. Tests: breakpoint flips and captures, the migration matrix, header
   composition, the rail summary/filter, the drawing-tools flyout and the 60% chart share at 1280.
+
+## T-269 — UI declutter phase 2: design-system polish
+
+- **Branch:** `feat/design-polish` off `develop` (queued 2026-12-03, the UI review; after T-268).
+- **Status:** done. Canon: built on `feat/design-polish` off `develop` @ `ba320f4`; shipped as
+  `0.2.27` (see CHANGELOG.md) with Livery 0.1.18. The human usability check cannot run in an agent
+  session; it is carried by T-270, where its notes land.
+- **Origin:** the type ramp is 11/13/14/16 with no display step, so prices and PnL cannot outrank
+  labels; blue (`Accent`) and yellow (`Highlight`) both mean "active", and yellow also paints VWAP,
+  sessions, favorites and the update chip; settings carry developer prose; several windows lack
+  empty states; the "30" minutes field is unlabeled.
+- **What:**
+  - Typography: add a display step (20/24) for last price, PnL and headline stats; panel titles
+    drop to 12–13 medium in secondary ink. The tokens land in the Livery satellite first; this
+    task carries the one-line consuming bump and the in-tree application.
+  - Accent roles: blue = primary action, yellow = data highlight, green/red = direction; remove
+    yellow from chrome (toggles, favorites, chips) and audit every use.
+  - Content: settings paragraphs become tooltips or docs links, sentence case, one hint line per
+    field; state the save model (theme/language instant, pairs on Save) or unify it.
+  - Empty/loading/error states across the secondary windows.
+  - Accessibility: label the minutes field, check 11 px contrast, name every icon-only control.
+  - A usability check with 3–5 traders over five tasks (place an order, add a symbol, switch
+    timeframe, find an overlay, manage a list), recorded in the close-out section.
+- **Scope:** the Livery satellite (tokens) plus the consuming bump, views, resx en+ru, docs.
+- **Acceptance:** one accent role per color; the display step is used by every headline number; no
+  settings paragraph longer than two lines; icon-only controls named; AA contrast at the smallest
+  text size; the usability notes land in the close-out.
+- **Tests:** Livery token tests in the satellite; the in-tree a11y checks that already exist; the
+  usability notes are a docs artifact, not an automated test.
+- **Result:** Livery 0.1.18 adds `HeadlineFontSize` 20 and `DisplayFontSize` 24 with the 13 px
+  medium secondary panel title; the satellite suite is 63/63 green and PR #1 landed on `main`.
+  In-tree, the chart's last price and every trade-stat headline number ride the display/headline
+  steps, while panel titles stop competing with them. The accent audit moved chrome to `Accent`
+  (focus rings, armed toggles, favorites, badges, the update chip, the logo tile, the trader's
+  chat turn) and left yellow on data (VWAP, sessions, the watchlist sparkline);
+  `ChipForegroundPublisher` now derives `AccentForeground` in the same theme-apply pass and the
+  per-theme pins assert AA (white on dark/midnight/oled/trading-pro, black on light). Fourteen
+  settings hints were cut to one or two lines with the long detail kept in tooltips, and the
+  footer states the save model — Save applies settings, secrets and hotkey edits store
+  immediately. The drawing tools glyph is a pencil in the strip's 12×12 / 1.5 px style, armed in
+  the accent stroke over the soft tint. Alerts and the screener's live-no-match page now carry
+  empty states. Accessibility: a source-walk test rejects an unnamed icon-only button in any
+  view, `ContrastTests` pins the 11 px `TextSecondary`/`TitleBar` pair on every shipped theme,
+  and the minutes field keeps its visible label and automation name. Note for the study: Accent
+  text below 14 px measures 3.5–4.1:1 on the shipped palettes, so armed text states use primary
+  ink with a weight shift and the soft tint instead of Accent-colored glyphs.
+  Tests: app suite 2673/2673, UI suite 488/488, Livery 63/63.
