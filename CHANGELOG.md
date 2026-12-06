@@ -1,4 +1,4 @@
-## [0.2.25] - 2026-11-16
+## [0.2.29] - 2026-12-07
 
 Build of board task T-255 (branch `feat/ai-trade-review`): the AI trade
 review — one realized trade's journal facts composed into a structured
@@ -18,6 +18,123 @@ review prompt, the answer lands in the chat.
   localized in-chat error line, never silence. Strictly read-only: no
   journal write, no order routing, no auto-posting — the output lives
   in the chat only.
+
+## [0.2.28] - 2026-12-04
+
+Build of board task T-271 (branch `feat/tape-columns`): the trade tape's
+narrow-width fix.
+
+### Fixed
+- Trade tape: at the 160 px minimum the time and price columns shared the
+  same pixels (`12:00:241548.00`), and a long size could reach the price.
+  The columns are now planned from the measured row text: the full clock
+  steps down to `HH:mm`, then out entirely, before the price could touch
+  it, and the price and size keep a real gutter at every width.
+- Tests: the pure column-plan matrix (full/compact/price-only modes and
+  the no-overlap invariants) plus the compact-clock trim.
+
+## [0.2.27] - 2026-12-04
+
+Build of board task T-269 (branch `feat/design-polish`): phase 2 of the UI
+declutter — the design-system polish. Consumes Livery 0.1.18.
+
+### Changed
+- Typography: the kit gains the display pair (`HeadlineFontSize` 20,
+  `DisplayFontSize` 24). The chart's last price and the trade-statistics
+  headline numbers ride the display step; stat tiles ride the headline
+  step; panel titles drop to 13 px medium in secondary ink, so labels stop
+  outranking the numbers.
+- Accent roles: blue (`Accent`) now means chrome — focus rings, armed
+  toggles, favorites, badges, the update chip, the logo tile and the
+  trader's chat turn. Yellow (`Highlight`) stays the data highlight: VWAP,
+  session reads and the watchlist sparkline. Accent-filled marks read
+  through the derived `AccentForeground`, scored per theme in the same
+  theme-apply pass.
+- Settings: the long developer paragraphs became one-to-two-line hints
+  (the full detail stays in tooltips), sentence case, one hint per field.
+  The footer states the save model: Save applies the settings; secrets and
+  hotkey edits store immediately.
+- Drawing tools: the crossed-lines glyph is a pencil in the same 12×12
+  stroke style; the armed tool takes the accent stroke over the soft tint.
+- Empty states: the alerts log and the screener's live-no-match page say
+  what is missing instead of showing a blank body.
+
+### Added
+- `Settings.SaveModel.Hint`, `Screener.NoMatches` and `Alert.Empty` in
+  en+ru; fourteen settings and notifier hints are shortened in both
+  catalogs.
+- A source-walk test that fails on an unnamed icon-only button in any view,
+  and the `AccentForeground` per-theme pins with AA ratio assertions.
+
+## [0.2.26] - 2026-12-03
+
+Build of board task T-268 (branch `feat/workspace-declutter`): phase 1 of the
+UI declutter — the trading workspace.
+
+### Changed
+- Chart header: the ~20-control, up-to-three-row band is now two rows and
+  six controls — the symbol chip (opens the Ctrl+K palette), the last
+  price with its 24h change, the time frame, the Chart menu (type and
+  scale), `Overlays · N` and the overflow (export, templates, compare);
+  the drawing tools fold into one flyout that keeps the delete action.
+- Overlays: fresh profiles start on candles + VWAP; volume profile and
+  the session analytics start off, and a one-time migration flips stored
+  values only where they still equal the old defaults. The session
+  minutes field shows only while Sessions is on and carries a label.
+- Signal rail: starts collapsed as the `Signals · N` summary row, keeps
+  one line per strategy (a latest flat reading drops the older rows) and
+  persists its expansion.
+- Watchlist: 48 px rows with two caption lines and a 48×16 sparkline; one
+  toolbar keeps the list picker, add and a row overflow (move up/down,
+  remove); list management moved to Settings → Workspace.
+- Order book: the cumulative depth chart rides a Ladder/Depth tab pair;
+  the ladder keeps the height.
+- Responsive workspace: below 1400 px the tape column folds away, the
+  book and watchlist clamp to 240/200 px and the assistant becomes a
+  drawer; crossing back restores the captured widths without a settings
+  write. The chart keeps at least 60% of the workspace at 1280.
+
+### Added
+- The chart-header, overlay-summary, drawing-tools, assistant-drawer,
+  signal-rail, watchlist and Ladder/Depth keys in en+ru.
+- Tests for the breakpoint flips and captures, the overlay-default
+  migration matrix, the compact header composition and overlay count,
+  the rail summary/filter and the 60% chart share at 1280.
+
+## [0.2.25] - 2026-12-03
+
+Build of board task T-267 (branch `feat/ui-quick-fixes`): phase 0 of the
+UI declutter — the quick fixes across settings, the trade tape, the order
+ticket, the positions/statistics windows and the status bar.
+
+### Changed
+- Settings: the app-level update check and auto-update loop moved out of
+  Appearance into a new General rail tab; the rail's bottom note is gone;
+  every page keeps a bottom clearance above the pinned footer.
+- Trade tape: the whale threshold now lives in a flyout behind the
+  header's filter mark (an active dot speaks the filtering state), and
+  Clear is an icon action — the whole head fits the 160 px minimum
+  column.
+- Order ticket: the price and trigger captions hide with their fields, so
+  a market ticket carries no dangling caption; the Buy/Sell segments
+  stretch across both halves; the repeated "New Order — venue" header is
+  replaced by ORDER/PRICE/OPTIONS/SUMMARY band captions (the TESTNET
+  badge stays).
+- Positions and statistics: compact tab captions and a shared empty-state
+  treatment; the statistics bucket tables hide while no trades are booked.
+- Status bar: the data-venue picker and the traded venue are labelled
+  Data and Trade, so the two exchange names no longer read as duplicates.
+
+### Fixed
+- Settings section headers no longer paint the Fluent checked fill: the
+  card toggle restates the quiet background on the template's own content
+  presenter, and the pointer/press tints land on that same part.
+
+### Added
+- The en+ru catalog keys for the General tab, the updates card, the
+  status-bar venue labels and the whale-filter flyout hint.
+- Tests for the caption-visibility matrix, the whale filter's active
+  state, the six-tab rail, the updates card and the template-part fill.
 
 ## [0.2.24] - 2026-11-16
 

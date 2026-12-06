@@ -105,6 +105,9 @@
   <data name="Menu.View.Assistant" xml:space="preserve">
     <value>Ассистент в отдельном окне</value>
   </data>
+  <data name="Menu.View.AssistantDrawer" xml:space="preserve">
+    <value>Панель ассистента</value>
+  </data>
   <data name="Menu.View.Layout" xml:space="preserve">
     <value>Сетка графиков</value>
   </data>
@@ -132,20 +135,23 @@
   <data name="Settings.Title" xml:space="preserve">
     <value>Настройки</value>
   </data>
+  <data name="Settings.Tab.General" xml:space="preserve">
+    <value>Общие</value>
+  </data>
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>Оформление</value>
   </data>
   <data name="Settings.Section.Appearance" xml:space="preserve">
     <value>ОФОРМЛЕНИЕ</value>
   </data>
+  <data name="Settings.Section.Updates" xml:space="preserve">
+    <value>ОБНОВЛЕНИЯ</value>
+  </data>
   <data name="Settings.Section.ThemesFolder" xml:space="preserve">
     <value>ПАПКА ТЕМ</value>
   </data>
   <data name="Settings.Section.Wizard" xml:space="preserve">
     <value>МАСТЕР ПЕРВОГО ЗАПУСКА</value>
-  </data>
-  <data name="Settings.Rail.Note" xml:space="preserve">
-    <value>Секции сворачиваются; длинные списки прокручиваются внутри своих областей — само окно настроек не прокручивается.</value>
   </data>
   <data name="Settings.Tab.Indicators" xml:space="preserve">
     <value>Индикаторы</value>
@@ -184,7 +190,7 @@
     <value>Запуск не удался — выбор сохранён и применится при следующем запуске</value>
   </data>
   <data name="Settings.Mcp.Hint" xml:space="preserve">
-    <value>Локальный MCP-сервер ("Zetta") отдаёт торговые инструменты этого терминала ИИ-ассистентам по stdio. В stdout не попадает ничего, кроме сообщений MCP-протокола.</value>
+    <value>Локальный MCP-сервер отдаёт ИИ-ассистентам торговые инструменты через stdio; в stdout идут только сообщения протокола.</value>
   </data>
   <data name="Settings.McpClients.Caption" xml:space="preserve">
     <value>Внешние MCP-серверы</value>
@@ -274,7 +280,7 @@
     <value>пусто = запрос без ключа</value>
   </data>
   <data name="Settings.Ai.OpenAiKeyHint" xml:space="preserve">
-    <value>Ключ сохраняется в системном хранилище секретов сразу по мере ввода — он не попадает в файл настроек, журналы или экспорт. Локальному серверу ключ не нужен: оставьте поле пустым, и запросы пойдут без авторизации.</value>
+    <value>Хранится в системном хранилище сразу, не попадая в настройки, логи и экспорт. Локальный сервер может работать без ключа.</value>
   </data>
   <data name="Settings.Tab.Workspace" xml:space="preserve">
     <value>Рабочая область</value>
@@ -301,7 +307,7 @@
     <value>Звезда — закрепить пару в начале списка (избранная пара не скрывается, пока звёздочка не снята)</value>
   </data>
   <data name="Settings.Pairs.Hint" xml:space="preserve">
-    <value>Кнопки «&gt;» и «&lt;» переносят выбранную пару между списками; скрытые пары уходят из списка инструментов рабочего места, а хотя бы одна видимая пара всегда остаётся. Кнопка «★» закрепляет пару в начале списка — избранная пара не скрывается, пока звёздочка не снята. Списки относятся к текущей бирже; изменения применяются по «Сохранить».</value>
+    <value>Стрелки переносят выбранную пару, звезда закрепляет её первой; скрытые пары не попадают в выбор символа. Изменения — по «Сохранить».</value>
   </data>
   <data name="Settings.Theme" xml:space="preserve">
     <value>Тема</value>
@@ -311,6 +317,9 @@
   </data>
   <data name="Settings.Save" xml:space="preserve">
     <value>Сохранить</value>
+  </data>
+  <data name="Settings.SaveModel.Hint" xml:space="preserve">
+    <value>«Сохранить» применяет настройки; секреты и горячие клавиши сохраняются сразу.</value>
   </data>
   <data name="Settings.Close" xml:space="preserve">
     <value>Закрыть</value>
@@ -337,7 +346,7 @@
     <value>КЛЮЧИ ДОСТУПА</value>
   </data>
   <data name="Settings.Credentials.Hint" xml:space="preserve">
-    <value>Пары API-ключей хранятся только в системном хранилище секретов — они не попадают в файл настроек, журналы или экспорт. Биржа без целой пары сохраняет неавторизованное состояние адаптера.</value>
+    <value>Пары API хранятся в системном хранилище секретов, а не в настройках, логах или экспорте. Неполная пара оставляет биржу без авторизации.</value>
   </data>
   <data name="Settings.Credentials.Key" xml:space="preserve">
     <value>API-ключ</value>
@@ -364,7 +373,7 @@
     <value>Экспортировать настройки…</value>
   </data>
   <data name="Port.Hint" xml:space="preserve">
-    <value>Экспорт переносит пользовательские настройки (тему, символы, переключатели графика, уведомления, адреса бирж, индикаторы) — и никогда не переносит API-ключи и секреты.</value>
+    <value>Экспорт только пользовательских настроек — темы, колонок, графиков, уведомлений, адресов бирж, индикаторов; без секретов.</value>
   </data>
   <data name="Port.Import" xml:space="preserve">
     <value>Импортировать настройки…</value>
@@ -445,13 +454,13 @@
     <value>Создать резервную копию профиля…</value>
   </data>
   <data name="Backup.Hint" xml:space="preserve">
-    <value>Записывает один архив с вашими настройками и хранилищами данных — историей ордеров, реализованным PnL, кэшем свечей, рисунками на графиках, историей ИИ-чата и историей стоимости портфеля. Секреты и API-ключи никогда не включаются.</value>
+    <value>Один архив с настройками и данными; секреты и API-ключи в него не попадают.</value>
   </data>
   <data name="Backup.Restore" xml:space="preserve">
     <value>Восстановить профиль…</value>
   </data>
   <data name="Backup.Restore.Hint" xml:space="preserve">
-    <value>Возвращает архив резервной копии поверх живого профиля: каждый перечисленный файл заменяется целиком, после вашего подтверждения. В архиве нет секретов, поэтому API-ключи после восстановления нужно ввести заново.</value>
+    <value>Заменяет профиль данными из архива; API-ключи придётся ввести заново.</value>
   </data>
   <data name="Backup.PreviewHeader" xml:space="preserve">
     <value>Это восстановление заменит:</value>
@@ -542,6 +551,12 @@
   </data>
   <data name="Status.ExchangePicker" xml:space="preserve">
     <value>Активная биржа</value>
+  </data>
+  <data name="Status.DataVenue" xml:space="preserve">
+    <value>Данные</value>
+  </data>
+  <data name="Status.TradeVenue" xml:space="preserve">
+    <value>Торговля</value>
   </data>
   <data name="Status.ExchangeFallback" xml:space="preserve">
     <value>Сохранённая биржа недоступна — продолжаем на бирже по умолчанию</value>
@@ -707,6 +722,33 @@
   </data>
   <data name="Chart.ExportPng.Tip" xml:space="preserve">
     <value>Сохранить текущий кадр графика как PNG-изображение — ровно то, что на экране, с инструментом и таймфреймом в углу.</value>
+  </data>
+  <data name="Chart.SymbolChip.Tip" xml:space="preserve">
+    <value>Открыть палитру символов (Ctrl+K)</value>
+  </data>
+  <data name="Chart.Menu" xml:space="preserve">
+    <value>График</value>
+  </data>
+  <data name="Chart.Menu.Tip" xml:space="preserve">
+    <value>Тип графика и шкала цен</value>
+  </data>
+  <data name="Chart.Overlays" xml:space="preserve">
+    <value>Оверлеи</value>
+  </data>
+  <data name="Chart.Overlays.Tip" xml:space="preserve">
+    <value>Оверлеи графика</value>
+  </data>
+  <data name="Chart.Overlays.Summary" xml:space="preserve">
+    <value>Оверлеи · {0}</value>
+  </data>
+  <data name="Chart.More" xml:space="preserve">
+    <value>Другие действия с графиком</value>
+  </data>
+  <data name="Chart.Tools" xml:space="preserve">
+    <value>Инструменты рисования</value>
+  </data>
+  <data name="Chart.SessionMinutes.Label" xml:space="preserve">
+    <value>Диапазон открытия сессии (мин)</value>
   </data>
   <data name="Chart.ExportVisibleCsv" xml:space="preserve">
     <value>Экспорт видимого в CSV</value>
@@ -1193,6 +1235,18 @@
   </data>
   <data name="NewOrder.Title" xml:space="preserve">
     <value>Новый ордер</value>
+  </data>
+  <data name="NewOrder.Group.Order" xml:space="preserve">
+    <value>ЗАЯВКА</value>
+  </data>
+  <data name="NewOrder.Group.Price" xml:space="preserve">
+    <value>ЦЕНА</value>
+  </data>
+  <data name="NewOrder.Group.Options" xml:space="preserve">
+    <value>ПАРАМЕТРЫ</value>
+  </data>
+  <data name="NewOrder.Group.Summary" xml:space="preserve">
+    <value>ИТОГ</value>
   </data>
   <data name="NewOrder.Symbol" xml:space="preserve">
     <value>Инструмент</value>
@@ -1716,6 +1770,12 @@
   <data name="OrderBook.Title" xml:space="preserve">
     <value>Стакан ордеров</value>
   </data>
+  <data name="OrderBook.LadderTab" xml:space="preserve">
+    <value>Стакан</value>
+  </data>
+  <data name="OrderBook.DepthTab" xml:space="preserve">
+    <value>Глубина</value>
+  </data>
   <data name="OrderBook.NoDataMessage" xml:space="preserve">
     <value>Нет данных</value>
   </data>
@@ -1748,6 +1808,9 @@
   </data>
   <data name="Tape.A11yWithSymbol" xml:space="preserve">
     <value>Лента сделок: {0}</value>
+  </data>
+  <data name="Watch.Lists" xml:space="preserve">
+    <value>Списки наблюдения</value>
   </data>
   <data name="Watch.Title" xml:space="preserve">
     <value>Список наблюдения</value>
@@ -1841,6 +1904,9 @@
   </data>
   <data name="Screener.WaitingTicks" xml:space="preserve">
     <value>Ожидание данных тикеров</value>
+  </data>
+  <data name="Screener.NoMatches" xml:space="preserve">
+    <value>Под этот пресет нет символов — попробуйте другой фильтр</value>
   </data>
   <data name="Screener.NoCatalog" xml:space="preserve">
     <value>Активная биржа не отдаёт каталог символов — скринер останется пустым, пока каталог не загрузится</value>
@@ -2009,6 +2075,9 @@
   </data>
   <data name="Tape.WhaleA11y" xml:space="preserve">
     <value>Порог объёма фильтра крупных сделок</value>
+  </data>
+  <data name="Tape.WhaleHint" xml:space="preserve">
+    <value>Только сделки с объёмом не ниже порога; 0 — показывать все.</value>
   </data>
   <data name="Tape.Liquidations.Title" xml:space="preserve">
     <value>Ликвидации</value>
@@ -2491,7 +2560,7 @@
     <value>Токен вашего собственного бота, сохраняется в зашифрованное хранилище секретов в момент ввода — никогда не попадает в файл настроек. Пустое поле удаляет сохранённый токен.</value>
   </data>
   <data name="Settings.Notif.Telegram.Note" xml:space="preserve">
-    <value>Всё отправляется через вашего собственного бота, по мере возможностей: неудачная отправка пишет предупреждение и никогда не трогает торговый поток. Тумблеры и id чата применяются по кнопке «Сохранить»; токен сохраняется сразу.</value>
+    <value>Отправка через вашего бота; сбои только в лог. Переключатели и chat id — по «Сохранить», токен хранится сразу.</value>
   </data>
   <data name="Settings.Notif.Discord.Title" xml:space="preserve">
     <value>Discord</value>
@@ -2524,7 +2593,7 @@
     <value>URL вашего собственного вебхука Discord, сохраняется в зашифрованное хранилище секретов в момент ввода — URL несёт секретный материал вебхука и никогда не попадает в файл настроек. Пустое поле удаляет сохранённый URL.</value>
   </data>
   <data name="Settings.Notif.Discord.Note" xml:space="preserve">
-    <value>Всё отправляется через ваш собственный вебхук, по мере возможностей: неудачная отправка пишет предупреждение и никогда не трогает торговый поток. Тумблеры применяются по кнопке «Сохранить»; URL сохраняется сразу.</value>
+    <value>Отправка через ваш вебхук; сбои только в лог. Переключатели — по «Сохранить», URL хранится сразу.</value>
   </data>
   <data name="Settings.Notif.Slack.Title" xml:space="preserve">
     <value>Slack</value>
@@ -2557,7 +2626,7 @@
     <value>URL вашего собственного входящего вебхука Slack, сохраняется в зашифрованное хранилище секретов в момент ввода — URL несёт секретный материал вебхука и никогда не попадает в файл настроек. Пустое поле удаляет сохранённый URL.</value>
   </data>
   <data name="Settings.Notif.Slack.Note" xml:space="preserve">
-    <value>Всё отправляется через ваш собственный вебхук, по мере возможностей: неудачная отправка пишет предупреждение и никогда не трогает торговый поток. Тумблеры применяются по кнопке «Сохранить»; URL сохраняется сразу.</value>
+    <value>Отправка через ваш вебхук; сбои только в лог. Переключатели — по «Сохранить», URL хранится сразу.</value>
   </data>
   <data name="Settings.Notif.Ntfy.Title" xml:space="preserve">
     <value>ntfy</value>
@@ -2590,7 +2659,7 @@
     <value>Полный https-адрес темы, куда отправляются пуши. Имя темы — это адрес: темы ntfy.sh публичны — выберите неугадываемую тему или укажите свой сервер. Применяется по кнопке «Сохранить».</value>
   </data>
   <data name="Settings.Notif.Ntfy.Note" xml:space="preserve">
-    <value>Всё отправляется в вашу собственную тему, по мере возможностей: неудачная отправка пишет предупреждение и никогда не трогает торговый поток. Тумблеры и URL темы применяются по кнопке «Сохранить».</value>
+    <value>Отправка через ваш топик; сбои только в лог. Переключатели и URL — по «Сохранить».</value>
   </data>
   <data name="Settings.Notif.Matrix.Title" xml:space="preserve">
     <value>Matrix</value>
@@ -2641,7 +2710,7 @@
     <value>Внутренний идентификатор комнаты, куда шлёт бот. Применяется по кнопке «Сохранить».</value>
   </data>
   <data name="Settings.Notif.Matrix.Note" xml:space="preserve">
-    <value>Всё отправляется через ваш собственный homeserver, по мере возможностей: неудачная отправка пишет предупреждение и никогда не трогает торговый поток. Тумблеры и строки применяются по кнопке «Сохранить»; токен сохраняется сразу.</value>
+    <value>Отправка через ваш homeserver; сбои только в лог. Переключатели и строки — по «Сохранить», токен хранится сразу.</value>
   </data>
   <data name="Settings.Notif.Email.Title" xml:space="preserve">
     <value>Email</value>
@@ -2725,7 +2794,7 @@
     <value>Пароль SMTP (или пароль приложения провайдера). Сохраняется сразу, никогда не показывается.</value>
   </data>
   <data name="Settings.Notif.Email.Note" xml:space="preserve">
-    <value>Всё отправляется в ваш собственный почтовый ящик, по мере возможностей и с ограничением частоты (не чаще одного доставленного письма в минуту): неудачная отправка пишет предупреждение и никогда не трогает торговый поток. Строки применяются по кнопке «Сохранить»; учётные данные сохраняются сразу.</value>
+    <value>Отправка через ваш ящик с ограничением частоты; сбои только в лог. Строки — по «Сохранить», пароль хранится сразу.</value>
   </data>
   <data name="Settings.Tab.Notifications" xml:space="preserve">
     <value>Уведомления</value>
@@ -2774,6 +2843,9 @@
   </data>
   <data name="Settings.FirstRunWizard.RunAgain" xml:space="preserve">
     <value>Запустить мастер настройки…</value>
+  </data>
+  <data name="Signal.Rail.Toggle.Tip" xml:space="preserve">
+    <value>Показать или скрыть показания стратегий</value>
   </data>
   <data name="Signal.Rail.Title" xml:space="preserve">
     <value>Рельс сигналов</value>
@@ -3017,6 +3089,9 @@
   </data>
   <data name="Alert.Title" xml:space="preserve">
     <value>Ценовые оповещения</value>
+  </data>
+  <data name="Alert.Empty" xml:space="preserve">
+    <value>Оповещений пока нет — создайте ниже</value>
   </data>
   <data name="Alert.Column.Symbol" xml:space="preserve">
     <value>Символ</value>
@@ -3358,7 +3433,7 @@
     <value>Палитра символов</value>
   </data>
   <data name="Hotkeys.Editor.Hint" xml:space="preserve">
-    <value>Одно действие — одна комбинация. Изменение применяется сразу: введите жест вида Ctrl+Shift+A; конфликт или неверная форма отклоняются, а не подменяются. Сброс вернёт значение по умолчанию.</value>
+    <value>Введите сочетание, например Ctrl+Shift+O; конфликты и неверные формы отклоняются. Очистите строку и нажмите «Сброс».</value>
   </data>
   <data name="Hotkeys.Editor.Invalid" xml:space="preserve">
     <value>Не похоже на комбинацию клавиш</value>

@@ -100,13 +100,15 @@ public sealed class PaletteTokenPinsTests
             "the lane chip is the shared chip class: the pill shape and the state fills live in the kit");
 
         // The count badge is its own smaller variant (radius 6): its text
-        // still reads through the derived readable foreground.
+        // still reads through a derived foreground — the Accent fill pairs
+        // with the accent ink (T-269), the lane chip's caption stays in the
+        // chip class over the chip derivation.
         var badgeForegrounds = Regex
-            .Matches(main, @"Foreground=""\{DynamicResource ChipForeground\}""")
+            .Matches(main, @"Foreground=""\{DynamicResource AccentForeground\}""")
             .Count;
         badgeForegrounds.Should().Be(
             1,
-            "the notification count badge keeps the derived readable foreground; the lane chip's caption lives in the chip class now");
+            "the notification count badge keeps the derived readable foreground");
 
         foreach (var window in new[] { "NewOrderDialogWindow", "PositionsPanelWindow", "OrderHistoryWindow" })
         {

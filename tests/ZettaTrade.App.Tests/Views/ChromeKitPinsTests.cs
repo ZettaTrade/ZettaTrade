@@ -34,10 +34,11 @@ public sealed class ChromeKitPinsTests
     {
         var source = ChartPanelXaml;
 
-        // The eleven armed toggles keep their dynamic class assignments
-        // (the five overlay toggles plus the six drawing tools).
+        // The six armed surfaces keep their dynamic class assignments: the
+        // five overlay toggles inside the summary flyout and the one drawing
+        // tools button that arms while a placement tool stands (T-268).
         Regex.Matches(source, @"Classes\.on=""\{Binding [^""]+\}""")
-            .Should().HaveCount(11, "the toolbar's eleven toggles arm through the shared .on class");
+            .Should().HaveCount(6, "the header's overlay toggles and the tools button arm through the shared .on class");
 
         source.Should().NotContain(
             "<Style Selector=\"Button.on\">",

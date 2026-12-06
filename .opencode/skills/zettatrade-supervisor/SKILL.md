@@ -72,10 +72,15 @@ policy until the user retracts it:
 
 While reasoning internally, in all outage-sensitive scratch files and in
 reports back to the user, think in English but reply to the user in Russian
-(token economy per AGENTS.md). Everything shipped to the repo stays English —
-user-facing strings, docs, commit messages, task prose and this file
-included; user-idea quotes belong to session context or the handoff files,
-never to tracked content (see AGENTS.md, Localization).
+(token economy per AGENTS.md). Everything shipped to the repository is
+English-only: code, comments, docs, skills, agent cards, tests, task prose,
+commit messages and this file included. Product localization resources
+(`*.resx` catalogs, localized landing pages and native language display names)
+are the only exception; a fixture that must carry a localized string marks the
+line with `language-lint: allow`. User-idea quotes belong to session context
+or the handoff files, never to tracked content (see AGENTS.md, Localization).
+The gate lint `[LANGUAGE]` fails a branch that adds other natural-language
+prose.
 
 ## Wave planning
 

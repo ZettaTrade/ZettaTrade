@@ -354,6 +354,33 @@ public sealed class ScreenerViewModelTests
         scene.Panel.HasRows.Should().BeFalse();
     }
 
+    /// <summary>
+    /// A live page with no rows under the standing preset reads as
+    /// no-matches — the filter's own empty line, never the catalog or
+    /// waiting reason.
+    /// </summary>
+    [Fact]
+    public void ALivePageWithNoPresetMatches_ReadsAsNoMatches()
+    {
+        var scene = new Scene();
+        scene.Panel.ApplySnapshot(new ScreenerSnapshot(
+            [new ScreenerRow("BBB/USDT", 50m, 5m, -2m)],
+            ScreenerFeedState.Live));
+
+        scene.Panel.SelectedPresetIndex = 1;
+
+        scene.Panel.IsLive.Should().BeTrue();
+        scene.Panel.HasRows.Should().BeFalse("the gainers preset filtered the only row out");
+        scene.Panel.IsNoMatches.Should().BeTrue(
+            "a live page with no rows is the filter's empty state");
+        scene.Panel.IsCatalogUnavailable.Should().BeFalse();
+        scene.Panel.IsWaitingTicks.Should().BeFalse();
+
+        scene.Panel.SelectedPresetIndex = 0;
+
+        scene.Panel.IsNoMatches.Should().BeFalse("the All preset brings the row back");
+    }
+
     #endregion Snapshot apply
 
     #region Presets

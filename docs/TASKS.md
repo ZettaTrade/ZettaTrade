@@ -258,7 +258,7 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-252 Correlation matrix over the cached candles (the analytics sweep 2026-11-14) | feat/correlation-matrix | done | 0.2.23 |
 | T-253 Cross-venue spread + the perp-spot basis view over the three shipped adapters (the analytics sweep 2026-11-14) | feat/venue-spread | done | 0.2.24 |
 | T-254 Backtest robustness: Monte Carlo over the trade sequence + walk-forward splits (the analytics sweep 2026-11-14) | feat/backtest-robustness | done | 0.2.4 |
-| T-255 AI trade review: journal-backed post-trade analysis through the chat (the analytics sweep 2026-11-14) | feat/ai-trade-review | done | 0.2.25 |
+| T-255 AI trade review: journal-backed post-trade analysis through the chat (the analytics sweep 2026-11-14) | feat/ai-trade-review | done | 0.2.29 |
 | T-256 Windows installer: Inno Setup over the T-125 artifacts (the beta-2 sweep 2026-11-15) | feat/windows-installer | done | - |
 | T-257 macOS .dmg + Linux AppImage/.deb packaging (the beta-2 sweep 2026-11-15) | feat/mac-linux-packaging | done | — |
 | T-258 Auto-update: download, verify, staged swap, rollback (the beta-2 sweep 2026-11-15) | feat/auto-update | done | 0.2.5 |
@@ -270,6 +270,11 @@ Statuses: `planned` → `in-progress` → `review` → `done`. One task per feat
 | T-264 Backtest replay reads signals while the feed runs (the perf sweep 2026-11-15) | feat/backtest-replay | done | - |
 | T-265 Backtest load assembles the walk-back pages in one pass (the perf sweep 2026-11-15) | feat/zt-backtest-load | done | - |
 | T-266 UpdateStage venue-consent fact: the order-sensitive timing flake (filed 2026-11-15) | feat/update-consent-flake | done | T-258 |
+| T-267 UI declutter phase 0: quick fixes across settings, tape, ticket, positions and the status bar (the UI review 2026-12-03) | feat/ui-quick-fixes | done | - |
+| T-268 UI declutter phase 1: compact chart header, quieter overlay defaults, signal rail, watchlist density, responsive breakpoints (the UI review 2026-12-03) | feat/workspace-declutter | done | T-267 |
+| T-269 UI declutter phase 2: typography ramp, accent roles, settings prose, empty states, accessibility pass (the UI review 2026-12-03) | feat/design-polish | done | T-268 |
+| T-270 Usability check with 3–5 traders over five core tasks (the T-269 close-out) | feat/usability-study | planned | T-269 |
+| T-271 Trade tape columns collide at the 160 px minimum (the user report 2026-12-04) | feat/tape-columns | done | T-269 |
 
 ## Code review 2026-11-04 — findings index (source of T-046…T-062)
 
@@ -382,6 +387,20 @@ user's own credentials — WhatsApp stays out (its official API is a paid Busine
 unofficial bridges are middlemen) and Signal stays out (no official bot API) per the T-041
 no-middleman canon. The messenger sinks stay free (the user's call). All rows start `planned`;
 the human prioritizes the lanes.
+
+---
+
+## UI declutter 2026-12-03 — designer review (source of T-267…T-269)
+
+The user's ask: a UI-designer pass over the running app, because the interface feels overloaded.
+The review inspected the live workspace at the persisted layout, the settings window, the order
+ticket, the positions and statistics windows, and cross-checked the XAML against the Livery
+tokens. Verdict: the foundation is sound — tokens, the panel-header/section-card grammar, a quiet
+status bar, the Notifications settings page — and the overload is compositional: too many
+peer-level controls, rare actions always visible, noisy defaults, and no responsive breakpoints.
+The work splits into three sequential tasks so each lands as a small diff: phase 0 removes
+outright defects and overflow, phase 1 restructures the workspace, phase 2 tunes the system.
+Rows start `planned`; phase 0 is the recommended first cut.
 
 ---
 

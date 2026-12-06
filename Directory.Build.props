@@ -39,7 +39,7 @@
          landing conflict keeps the higher number. The version shows in
          the exe file properties (Product version), in NuGet metadata and
          in Help/About (T-153 moved it off the status strip). -->
-    <VersionPrefix>0.2.25</VersionPrefix>
+    <VersionPrefix>0.2.29</VersionPrefix>
 
   </PropertyGroup>
 
@@ -49,7 +49,7 @@
        version fact: bump this single line when a new package release
        lands, never the five consumers. -->
   <PropertyGroup>
-    <LiveryVersion>0.1.17</LiveryVersion>
+    <LiveryVersion>0.1.18</LiveryVersion>
   </PropertyGroup>
 
   <!-- The standard indicator pack ships as a package (T-163): the

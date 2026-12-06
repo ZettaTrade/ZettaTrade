@@ -145,9 +145,9 @@ public sealed class SymbolPaletteViewModelTests
 
         private static readonly IReadOnlyDictionary<string, string> Russian = new Dictionary<string, string>
         {
-            [SymbolPaletteViewModel.RowNameFormatKey] = "{0} на {1}",
-            [SymbolPaletteViewModel.RowNameFavoriteKey] = ", избранная",
-            [SymbolPaletteViewModel.RowNameRecentKey] = ", применялась недавно",
+            [SymbolPaletteViewModel.RowNameFormatKey] = "{0} на {1}", // language-lint: allow
+            [SymbolPaletteViewModel.RowNameFavoriteKey] = ", избранная", // language-lint: allow
+            [SymbolPaletteViewModel.RowNameRecentKey] = ", применялась недавно", // language-lint: allow
         };
 
         private IReadOnlyDictionary<string, string> _catalog = English;
@@ -159,7 +159,7 @@ public sealed class SymbolPaletteViewModelTests
         public IReadOnlyList<LanguageInfo> AvailableLanguages { get; } =
         [
             new LanguageInfo("en", "English", "English", true),
-            new LanguageInfo("ru", "Russian", "Русский", false),
+            new LanguageInfo("ru", "Russian", "Русский", false), // language-lint: allow
         ];
 
         public Task SetLanguageAsync(string cultureCode, CancellationToken ct = default)
@@ -779,7 +779,7 @@ public sealed class SymbolPaletteViewModelTests
         await AvaloniaDispatcherPump.DrainAsync();
 
         scene.Palette.Rows.Single().AutomationName.Should().Be(
-            "SOL/USDT на Beta",
+            "SOL/USDT на Beta", // language-lint: allow
             "an open palette re-publishes on a language switch and every name re-lands localized");
     }
 
@@ -799,7 +799,7 @@ public sealed class SymbolPaletteViewModelTests
         await scene.ToggleAsync();
 
         scene.Palette.Rows.Single().AutomationName.Should().Be(
-            "SOL/USDT на Beta",
+            "SOL/USDT на Beta", // language-lint: allow
             "the next open composes its names in the new language");
     }
 

@@ -77,7 +77,7 @@ public sealed class StatusHealthResxWiringTests
         var ru = Strings.ResourceManager.GetString("Status.Connected", CultureInfo.GetCultureInfo("ru"));
         var disconnected = Strings.ResourceManager.GetString("Status.Disconnected", CultureInfo.GetCultureInfo("ru"));
 
-        ru.Should().StartWith("Подключ", "the connected label rides the connection chip's existing key");
-        disconnected.Should().StartWith("Отключ", "the down label rides the connection chip's existing key");
+        ru.Should().StartWith("Подключ", "the connected label rides the connection chip's existing key"); // language-lint: allow
+        disconnected.Should().StartWith("Отключ", "the down label rides the connection chip's existing key"); // language-lint: allow
     }
 }

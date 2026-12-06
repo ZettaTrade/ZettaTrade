@@ -38,6 +38,22 @@ public sealed class HeadlessBookDetachTests
     {
         var world = await MainWorld.CreateAsync();
         var window = await world.ShowWindowAsync();
+
+        // The full workspace (T-268): below 1400 px the tape column folds
+        // away, so the book/tape handle facts stand on the wide layout. The
+        // responsive width wiring itself is pinned in the layout ViewModel
+        // suite; the headless window's fixed client size cannot cross it.
+        await HeadlessWorld.OnUi(() =>
+        {
+            window.Width = 1600;
+            world.Main.Layout.WorkspaceWidth = 1600;
+        });
+        await AvaloniaDispatcherPump.DrainAsync();
+        await HeadlessWorld.OnUi(() =>
+        {
+            world.Main.Layout.IsCompactWorkspace.Should().BeFalse("the detach facts stand on the full workspace");
+            world.Main.Layout.IsBookTapeHandleVisible.Should().BeTrue("the tape stands before the detach");
+        });
         try
         {
             var probe = await WorkspaceProbeAsync(window);

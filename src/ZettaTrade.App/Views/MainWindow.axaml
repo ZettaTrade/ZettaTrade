@@ -7,6 +7,7 @@
         xmlns:tools="using:ZettaTrade.Charting"
         xmlns:app="using:ZettaTrade.App"
         xmlns:controls="using:ZettaTrade.App.Controls"
+        xmlns:conv="using:Avalonia.Data.Converters"
         xmlns:svc="using:ZettaTrade.App.Services"
         x:Class="ZettaTrade.App.Views.MainWindow"
         Classes="chrome"
@@ -22,14 +23,14 @@
     <!-- The strip's logomark (T-162): the palette-tinted twins of the
          brand geometry (Assets/zettatrade-mark.svg, divided by four — the
          14px tile centered in the slot's 16px reads the same inset) — the
-         Highlight tile with the Z in the derived readable caption ink, the
+         Accent tile with the AccentForeground caption ink, the
          scored pairing. The slot is the kit's: hit-invisible by contract,
          the strip keeps its drag surface. -->
     <livery:WindowChrome.Logo>
         <Panel Width="14" Height="14">
-            <Border CornerRadius="3" Background="{DynamicResource Highlight}" />
+            <Border CornerRadius="3" Background="{DynamicResource Accent}" />
             <Path Data="M4,4 H10 L4,10 H10"
-                  Stroke="{DynamicResource ChipForeground}"
+                  Stroke="{DynamicResource AccentForeground}"
                   StrokeThickness="1.5"
                   StrokeJoin="Round"
                   StrokeLineCap="Round" />
@@ -71,6 +72,12 @@
         </Style>
         <Style Selector="ListBox.watch-rows ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Surface}" />
+        </Style>
+        <!-- T-268: the dense watch row — 48 px at the shipped type ramp;
+             sixteen rows clear a 900 px window. -->
+        <Style Selector="ListBox.watch-rows ListBoxItem">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Padding" Value="0" />
         </Style>
 
         <!-- The workspace's resize handles (T-172): each boundary shows a
@@ -125,15 +132,21 @@
             <Setter Property="Background" Value="{DynamicResource ButtonPressedTint}" />
         </Style>
         <Style Selector="Button.quiet:focus > Border.toast-card">
-            <Setter Property="BorderBrush" Value="{DynamicResource Highlight}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
         </Style>
         <!-- The update chip (T-213): the Livery chip class carries the
              shape and the derived caption treatment; the app-local state
-             class picks the prompt fill — the Highlight key the T-152
-             contrast publisher scores its caption against (light 4.83,
-             dark 5.58 worst-case over this exact pair). -->
+             class picks the prompt fill — the Accent role (T-269) and the
+             AccentForeground ink the T-152 publisher scores against that
+             exact fill. -->
         <Style Selector="Border.chip.update">
-            <Setter Property="Background" Value="{DynamicResource Highlight}" />
+            <Setter Property="Background" Value="{DynamicResource Accent}" />
+        </Style>
+        <!-- The kit's chip caption rides ChipForeground, the derivation
+             scored against the state fills; the update chip's Accent fill
+             needs the pair scored against Accent instead (T-269). -->
+        <Style Selector="Border.chip.update > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
         </Style>
     </Window.Styles>
 
@@ -216,6 +229,15 @@
                               CommandParameter="{x:Static svc:PanelDetachId.Assistant}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.IsAssistantDetached, Mode=OneWay}" />
+                    <!-- The compact drawer (T-268): below the breakpoint the
+                         assistant column collapses; this item opens it at the
+                         drawer width without changing the AI visibility. -->
+                    <MenuItem Header="{loc:Localized Menu.View.AssistantDrawer}"
+                              AutomationProperties.AutomationId="ViewAssistantDrawerMenuItem"
+                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.ToggleAiDrawerCommand}"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.IsAiDrawerOpen, Mode=OneWay}"
+                              IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.IsCompactWorkspace}" />
                     <Separator />
                     <!-- The multi-chart grid (T-201): one radio item per
                          layout mode; the checked state mirrors the
@@ -302,14 +324,22 @@
                          exchange picker renders only when two or more adapters are
                          registered; the trading mode never folds into the picker —
                          exchange and mode are two different decisions. -->
-                    <ComboBox Grid.Column="1"
-                              IsVisible="{Binding HasExchangeChoice}"
-                              ItemsSource="{Binding ExchangeNames}"
-                              SelectedItem="{Binding SelectedExchangeName, Mode=TwoWay}"
-                              MinWidth="96"
-                              Margin="16,0"
-                              VerticalAlignment="Center"
-                              ToolTip.Tip="{loc:Localized Status.ExchangePicker}" />
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="{StaticResource SpaceS}"
+                                Margin="16,0"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasExchangeChoice}">
+                        <TextBlock Text="{loc:Localized Status.DataVenue}"
+                                   FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <ComboBox ItemsSource="{Binding ExchangeNames}"
+                                  SelectedItem="{Binding SelectedExchangeName, Mode=TwoWay}"
+                                  MinWidth="96"
+                                  VerticalAlignment="Center"
+                                  ToolTip.Tip="{loc:Localized Status.ExchangePicker}" />
+                    </StackPanel>
                     <!-- The trading lane chip (T-123): the always-visible
                          PAPER/TESTNET/LIVE pill next to the active exchange
                          name. The lane is a property of the TRADED surface (the
@@ -328,6 +358,10 @@
                                 Spacing="{StaticResource SpaceS}"
                                 Margin="16,0"
                                 VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Localized Status.TradeVenue}"
+                                   FontSize="{StaticResource CaptionFontSize}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center" />
                         <TextBlock VerticalAlignment="Center">
                             <Run Text="{Binding ActiveExchangeName}" />
                         </TextBlock>
@@ -410,7 +444,6 @@
                      with the panel so the collapsed geometry stays grab-free. -->
                 <controls:ColumnResizeHandle Grid.Column="1"
                                              IsVisible="{Binding Chat.IsAiChatVisible}" />
-
                 <!-- Left: Trading workspace (charts, order book, etc.) -->
                 <Border Grid.Column="0" Padding="{StaticResource InsetS}">
                     <Grid>
@@ -421,7 +454,7 @@
                                               MinWidth="{Binding Layout.BookColumnMinWidth}" />
                             <ColumnDefinition Width="{Binding Layout.BookSplitterColumnWidth}" />
                             <ColumnDefinition Width="{Binding Layout.TapeColumnWidth, Mode=TwoWay}"
-                                              MinWidth="{x:Static app:UiSettingsKeys.MinTapePanelWidth}" />
+                                              MinWidth="{Binding Layout.TapeColumnMinWidth}" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="{Binding Layout.WatchlistColumnWidth, Mode=TwoWay}"
                                               MinWidth="{x:Static app:UiSettingsKeys.MinWatchlistPanelWidth}" />
@@ -459,8 +492,19 @@
                              collapses with the book too: detached, the tape's
                              left neighbor is gone, and a drag here could only
                              resurrect a phantom column. -->
-                        <controls:ColumnResizeHandle Grid.Column="3"
-                                                     IsVisible="{Binding !Layout.IsBookDetached}" />
+                        <controls:ColumnResizeHandle Grid.Column="3">
+                            <!-- The handle stands while the tape stands and
+                                 the book stays inline (T-268). The two
+                                 inputs are bound separately so the handle
+                                 follows each source property's own change
+                                 stream. -->
+                            <controls:ColumnResizeHandle.IsVisible>
+                                <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
+                                    <Binding Path="Layout.IsTapeColumnVisible" />
+                                    <Binding Path="!Layout.IsBookDetached" />
+                                </MultiBinding>
+                            </controls:ColumnResizeHandle.IsVisible>
+                        </controls:ColumnResizeHandle>
 
                         <!-- The tape column hosts the trade tape and the
                              liquidation tape (T-242) as tabs: the same
@@ -473,6 +517,7 @@
                              the first forced order of a cascade — the
                              caveat is documentation, never decoration). -->
                         <Border Grid.Column="4"
+                                IsVisible="{Binding Layout.IsTapeColumnVisible}"
                                 Margin="8,0,0,0"
                                 BorderBrush="{DynamicResource Border}"
                                 BorderThickness="1,0,0,0">
@@ -485,33 +530,70 @@
                                     <Grid RowDefinitions="Auto,*">
                                         <!-- The tape head rides the kit's panel-header
                                              scaffold (T-160): the padding grammar and
-                                             the title treatment live in the kit, the
-                                             Clear action right-docks into it — the bare
+                                             the title treatment live in the kit — the bare
                                              title stays the scaffold's descendant (the
                                              pin's contract), the tab caption repeats it
-                                             for the tab strip's sake. -->
+                                             for the tab strip's sake. T-267 folds the
+                                             whale threshold into its filter's flyout and
+                                             makes Clear an icon action, so the whole head
+                                             fits the 160 px minimum column. -->
                                         <DockPanel Grid.Row="0" Classes="panel-header">
-                                            <!-- T-245: the whale filter — a caption, the notional
-                                                 threshold field and the Clear action riding one
-                                                 right-docked strip: the intra-pair gaps ride the
-                                                 strip's spacing token, never a composite margin.
-                                                 The binding pushes the live value into the widget;
-                                                 the ViewModel owns apply + persist. -->
-                                            <StackPanel DockPanel.Dock="Right"
-                                                        Orientation="Horizontal"
-                                                        Spacing="{StaticResource SpaceS}"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:Localized Tape.WhaleLabel}"
-                                                           VerticalAlignment="Center" />
-                                                <TextBox Width="90"
-                                                         Text="{Binding WhaleThresholdText}"
-                                                         AutomationProperties.Name="{loc:Localized Tape.WhaleA11y}" />
-                                                <Button x:Name="TapeClearButton"
-                                                        Content="{loc:Localized Tape.Clear}"
-                                                        Click="OnTapeClearClick"
-                                                        MinWidth="72" />
-                                            </StackPanel>
-                                            <TextBlock Text="{loc:Localized Tape.Title}" />
+                                            <!-- T-245/T-267: the whale filter's mark opens the
+                                                 threshold flyout; the active dot speaks the
+                                                 filtering state while the flyout is closed.
+                                                 The binding pushes the live value into the
+                                                 widget; the ViewModel owns apply + persist. -->
+                                            <Button x:Name="TapeClearButton"
+                                                    DockPanel.Dock="Right"
+                                                    Classes="icon"
+                                                    Click="OnTapeClearClick"
+                                                    ToolTip.Tip="{loc:Localized Tape.Clear}"
+                                                    AutomationProperties.Name="{loc:Localized Tape.Clear}"
+                                                    Padding="{StaticResource InsetXs}"
+                                                    MinWidth="0"
+                                                    Margin="8,0,0,0">
+                                                <Path Stretch="None"
+                                                      StrokeThickness="1.5"
+                                                      Stroke="{DynamicResource TextPrimary}"
+                                                      Data="M 2 3 H 9 M 2 6 H 7 M 2 9 H 5 M 9 8 L 13 12 M 13 8 L 9 12" />
+                                            </Button>
+                                            <Button x:Name="TapeWhaleFilterButton"
+                                                    DockPanel.Dock="Right"
+                                                    Classes="icon"
+                                                    ToolTip.Tip="{loc:Localized Tape.WhaleLabel}"
+                                                    AutomationProperties.Name="{loc:Localized Tape.WhaleA11y}"
+                                                    Padding="{StaticResource InsetXs}"
+                                                    MinWidth="0"
+                                                    Margin="8,0,0,0">
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                                        <StackPanel Width="220" Spacing="{StaticResource SpaceS}">
+                                                            <TextBlock Text="{loc:Localized Tape.WhaleLabel}" />
+                                                            <TextBox Text="{Binding WhaleThresholdText}"
+                                                                     AutomationProperties.Name="{loc:Localized Tape.WhaleA11y}" />
+                                                            <TextBlock Text="{loc:Localized Tape.WhaleHint}"
+                                                                       TextWrapping="Wrap"
+                                                                       FontSize="{StaticResource CaptionFontSize}"
+                                                                       Foreground="{DynamicResource TextSecondary}" />
+                                                        </StackPanel>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                                <Grid Width="16" Height="16">
+                                                    <Path Stretch="None"
+                                                          StrokeThickness="1.5"
+                                                          Stroke="{DynamicResource TextPrimary}"
+                                                          Data="M 2 3 H 14 L 9.5 8 V 13 L 6.5 11.5 V 8 Z" />
+                                                    <Border Width="5"
+                                                            Height="5"
+                                                            CornerRadius="2.5"
+                                                            Background="{DynamicResource Accent}"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Top"
+                                                            IsVisible="{Binding IsWhaleFilterActive}" />
+                                                </Grid>
+                                            </Button>
+                                            <TextBlock Text="{loc:Localized Tape.Title}"
+                                                       TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                         <charting:TradeTapeWidget x:Name="TapeWidget" Grid.Row="1" Trades="{Binding Updates}" WhaleThreshold="{Binding WhaleThreshold}" />
                                     </Grid>
@@ -551,7 +633,8 @@
 
                         <!-- Tape/watchlist handle: drags move the boundary —
                              the tape pays what the watchlist takes. -->
-                        <controls:ColumnResizeHandle Grid.Column="5" />
+                        <controls:ColumnResizeHandle Grid.Column="5"
+                                                     IsVisible="{Binding Layout.IsTapeColumnVisible}" />
 
                         <!-- Right rail: the watchlist (T-120) and the market
                              heatmap (T-121) share the persisted column as tabs —
@@ -581,174 +664,112 @@
                                      no row. -->
                                 <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1,0,0,0">
-                                    <Grid RowDefinitions="Auto,Auto,*">
-                                        <!-- Row 0: the list surface — the combo plus its three
-                                             actions, or the inline name editor while it
-                                             stands open. The editor's buttons carry no
-                                             IsDefault/IsCancel: the text box's own Enter and
-                                             Escape keys race the palette's window-level
-                                             route, so the buttons are the route. -->
-                                        <Panel Grid.Row="0"
-                                               Margin="8,8,8,4">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto"
-                                                  IsVisible="{Binding !IsListEditorOpen}">
-                                                <ComboBox Grid.Column="0"
-                                                          ItemsSource="{Binding Lists}"
-                                                          SelectedIndex="{Binding SelectedListIndex, Mode=TwoWay}"
-                                                          HorizontalAlignment="Stretch">
-                                                    <ComboBox.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:WatchlistListOption">
-                                                            <TextBlock Text="{Binding DisplayName}" />
-                                                        </DataTemplate>
-                                                    </ComboBox.ItemTemplate>
-                                                </ComboBox>
-                                                <Button Grid.Column="1"
-                                                        Classes="icon"
-                                                        Command="{Binding OpenNewListCommand}"
-                                                        ToolTip.Tip="{loc:Localized Watch.NewList}"
-                                                        AutomationProperties.Name="{loc:Localized Watch.NewList}"
-                                                        Margin="8,0,0,0">
-                                                    <Path Stretch="None"
-                                                          StrokeThickness="1.5"
-                                                          Stroke="{DynamicResource TextPrimary}"
-                                                          Data="M 6 2 V 10 M 2 6 H 10" />
-                                                </Button>
-                                                <Button Grid.Column="2"
-                                                        Classes="icon"
-                                                        Command="{Binding OpenRenameListCommand}"
-                                                        ToolTip.Tip="{loc:Localized Watch.RenameList}"
-                                                        AutomationProperties.Name="{loc:Localized Watch.RenameList}"
-                                                        Margin="8,0,0,0">
-                                                    <Path Stretch="None"
-                                                          StrokeThickness="1.5"
-                                                          Stroke="{DynamicResource TextPrimary}"
-                                                          Data="M 1 11 L 2.5 8 L 9 1.5 L 10.5 3 L 4 9.5 L 1 11 M 8 2.5 L 9.5 4" />
-                                                </Button>
-                                                <Button Grid.Column="3"
-                                                        Classes="icon"
-                                                        Command="{Binding DeleteListCommand}"
-                                                        ToolTip.Tip="{loc:Localized Watch.DeleteList}"
-                                                        AutomationProperties.Name="{loc:Localized Watch.DeleteList}"
-                                                        Margin="8,0,0,0">
-                                                    <Path Stretch="None"
-                                                          StrokeThickness="1.5"
-                                                          Stroke="{DynamicResource TextPrimary}"
-                                                          Data="M 2 4 H 10 M 4 4 V 2 H 8 V 4 M 3.5 4 L 4 11 H 8 L 8.5 4" />
-                                                </Button>
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,Auto,Auto"
-                                                  IsVisible="{Binding IsListEditorOpen}">
-                                                <TextBox Grid.Column="0"
-                                                         Text="{Binding ListEditorText}"
-                                                         PlaceholderText="{loc:Localized Watch.ListEditor.NamePlaceholder}"
-                                                         MaxLength="40" />
-                                                <Button Grid.Column="1"
-                                                        Classes="icon"
-                                                        Command="{Binding ConfirmListEditorCommand}"
-                                                        ToolTip.Tip="{loc:Localized Watch.ListEditor.Confirm}"
-                                                        AutomationProperties.Name="{loc:Localized Watch.ListEditor.Confirm}"
-                                                        Margin="8,0,0,0">
-                                                    <Path Stretch="None"
-                                                          StrokeThickness="1.5"
-                                                          Stroke="{DynamicResource TextPrimary}"
-                                                          Data="M 2 6 L 4.5 8.5 L 10 3" />
-                                                </Button>
-                                                <Button Grid.Column="2"
-                                                        Classes="icon"
-                                                        Command="{Binding CancelListEditorCommand}"
-                                                        ToolTip.Tip="{loc:Localized Watch.ListEditor.Cancel}"
-                                                        AutomationProperties.Name="{loc:Localized Watch.ListEditor.Cancel}"
-                                                        Margin="8,0,0,0">
-                                                    <Path Stretch="None"
-                                                          StrokeThickness="1.5"
-                                                          Stroke="{DynamicResource TextPrimary}"
-                                                          Data="M 3 3 L 9 9 M 9 3 L 3 9" />
-                                                </Button>
-                                            </Grid>
-                                        </Panel>
-                                        <!-- Row 1: the row actions (the toolbar hides while the
-                                             list carries nothing — the empty hint speaks). -->
-                                        <StackPanel Grid.Row="1"
-                                                    Orientation="Horizontal"
-                                                    Margin="8,0,8,4"
-                                                    IsVisible="{Binding HasRows}">
-                                            <Button Classes="icon"
+                                    <Grid RowDefinitions="Auto,*">
+                                        <!-- Row 0: the one toolbar (T-268) — the list
+                                             picker, the add action and the row overflow. The
+                                             list management (new/rename/delete) moved to
+                                             Settings → Workspace; the panel keeps the switch
+                                             and the row actions a trader reaches mid-session. -->
+                                        <Grid Grid.Row="0"
+                                              ColumnDefinitions="*,Auto,Auto"
+                                              Margin="8,4,8,4">
+                                            <ComboBox Grid.Column="0"
+                                                      ItemsSource="{Binding Lists}"
+                                                      SelectedIndex="{Binding SelectedListIndex, Mode=TwoWay}"
+                                                      HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:WatchlistListOption">
+                                                        <TextBlock Text="{Binding DisplayName}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Grid.Column="1"
+                                                    Classes="icon"
                                                     Command="{Binding AddSymbolCommand}"
                                                     ToolTip.Tip="{loc:Localized Watch.AddSymbol}"
-                                                    AutomationProperties.Name="{loc:Localized Watch.AddSymbol}">
+                                                    AutomationProperties.Name="{loc:Localized Watch.AddSymbol}"
+                                                    Margin="8,0,0,0">
                                                 <Path Stretch="None"
                                                       StrokeThickness="1.5"
                                                       Stroke="{DynamicResource TextPrimary}"
                                                       Data="M 6 2 V 10 M 2 6 H 10" />
                                             </Button>
-                                            <Button Classes="icon"
-                                                    Command="{Binding MoveRowUpCommand}"
-                                                    ToolTip.Tip="{loc:Localized Watch.MoveRowUp}"
-                                                    AutomationProperties.Name="{loc:Localized Watch.MoveRowUp}"
+                                            <Button Grid.Column="2"
+                                                    Classes="icon"
+                                                    ToolTip.Tip="{loc:Localized Watch.More}"
+                                                    AutomationProperties.Name="{loc:Localized Watch.More}"
                                                     Margin="8,0,0,0">
+                                                <Button.Flyout>
+                                                    <MenuFlyout>
+                                                        <MenuItem Header="{loc:Localized Watch.MoveRowUp}"
+                                                                  Command="{Binding MoveRowUpCommand}" />
+                                                        <MenuItem Header="{loc:Localized Watch.MoveRowDown}"
+                                                                  Command="{Binding MoveRowDownCommand}" />
+                                                        <Separator />
+                                                        <MenuItem Header="{loc:Localized Watch.RemoveRow}"
+                                                                  Command="{Binding RemoveRowCommand}" />
+                                                    </MenuFlyout>
+                                                </Button.Flyout>
                                                 <Path Stretch="None"
                                                       StrokeThickness="1.5"
                                                       Stroke="{DynamicResource TextPrimary}"
-                                                      Data="M 3 7.5 L 6 4.5 L 9 7.5" />
+                                                      Data="M 2 4 H 10 M 2 8 H 10" />
                                             </Button>
-                                            <Button Classes="icon"
-                                                    Command="{Binding MoveRowDownCommand}"
-                                                    ToolTip.Tip="{loc:Localized Watch.MoveRowDown}"
-                                                    AutomationProperties.Name="{loc:Localized Watch.MoveRowDown}"
-                                                    Margin="8,0,0,0">
-                                                <Path Stretch="None"
-                                                      StrokeThickness="1.5"
-                                                      Stroke="{DynamicResource TextPrimary}"
-                                                      Data="M 3 4.5 L 6 7.5 L 9 4.5" />
-                                            </Button>
-                                            <Button Classes="icon"
-                                                    Command="{Binding RemoveRowCommand}"
-                                                    ToolTip.Tip="{loc:Localized Watch.RemoveRow}"
-                                                    AutomationProperties.Name="{loc:Localized Watch.RemoveRow}"
-                                                    Margin="8,0,0,0">
-                                                <Path Stretch="None"
-                                                      StrokeThickness="1.5"
-                                                      Stroke="{DynamicResource TextPrimary}"
-                                                      Data="M 2 4 H 10 M 4 4 V 2 H 8 V 4 M 3.5 4 L 4 11 H 8 L 8.5 4" />
-                                            </Button>
-                                        </StackPanel>
-                                        <!-- Row 2: the rows — the watch rows clear the list's own
+                                        </Grid>
+                                        <!-- Row 1: the rows — the watch rows clear the list's own
                                              overlay bar (T-170): the padding is the list's
                                              internal gutter; the selection lands in the panel
                                              VM two-way, and the empty hint centers while the
-                                             active list carries nothing. -->
-                                        <Panel Grid.Row="2">
+                                             active list carries nothing. T-268 packs each row to
+                                             two caption lines: symbol and price above, volume and
+                                             the signed change below, the 48×16 sparkline beside
+                                             them. -->
+                                        <Panel Grid.Row="1">
                                             <ListBox ItemsSource="{Binding Rows}" Classes="watch-rows" Padding="0,0,16,0"
                                                      SelectedIndex="{Binding SelectedRowIndex, Mode=TwoWay}">
                                                 <ListBox.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:WatchlistRowViewModel">
-                                                        <Grid ColumnDefinitions="*,Auto" Margin="8,4,4,4">
-                                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding SymbolText}"
-                                                                           FontWeight="Bold" />
-                                                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceXs}">
-                                                                    <TextBlock Text="{Binding LastPriceText}" />
-                                                                    <!-- T-159: the change text tints by
-                                                                         the 24h sign (the candle state
-                                                                         colors); a flat or unpriced row
-                                                                         keeps the plain ink -->
-                                                                    <TextBlock Text="{Binding Change24hText}"
-                                                                               Classes="watch-change"
-                                                                               Classes.up="{Binding IsChangeUp}"
-                                                                               Classes.down="{Binding IsChangeDown}" />
-                                                                    <TextBlock Text="{Binding Volume24hText}"
-                                                                               Foreground="{DynamicResource TextSecondary}" />
-                                                                    <!-- T-197: the funding rate rides the
-                                                                         derivatives wires only — a spot
-                                                                         row keeps the cell hidden (no
-                                                                         empty gap), the perp row shows
-                                                                         the signed rate -->
-                                                                    <TextBlock Text="{Binding FundingRateText}"
-                                                                               IsVisible="{Binding HasFundingRate}"
-                                                                               Foreground="{DynamicResource TextSecondary}"
-                                                                               ToolTip.Tip="{loc:Localized Watch.FundingRateTip}" />
-                                                                </StackPanel>
+                                                        <Grid ColumnDefinitions="*,Auto,Auto"
+                                                              RowDefinitions="Auto,Auto"
+                                                              Margin="8,4,4,4">
+                                                            <TextBlock Grid.Row="0" Grid.Column="0"
+                                                                       Text="{Binding SymbolText}"
+                                                                       FontWeight="Bold"
+                                                                       VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="1"
+                                                                       Text="{Binding LastPriceText}"
+                                                                       HorizontalAlignment="Right"
+                                                                       VerticalAlignment="Center"
+                                                                       FontWeight="SemiBold" />
+                                                            <StackPanel Grid.Row="1" Grid.Column="0"
+                                                                        Orientation="Horizontal"
+                                                                        Spacing="{StaticResource SpaceXs}"
+                                                                        VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Volume24hText}"
+                                                                           FontSize="{StaticResource CaptionFontSize}"
+                                                                           Foreground="{DynamicResource TextSecondary}" />
+                                                                <!-- T-197: the funding rate rides the
+                                                                     derivatives wires only — a spot row
+                                                                     keeps the cell hidden (no empty gap),
+                                                                     the perp row shows the signed rate. -->
+                                                                <TextBlock Text="{Binding FundingRateText}"
+                                                                           IsVisible="{Binding HasFundingRate}"
+                                                                           FontSize="{StaticResource CaptionFontSize}"
+                                                                           Foreground="{DynamicResource TextSecondary}"
+                                                                           ToolTip.Tip="{loc:Localized Watch.FundingRateTip}" />
                                                             </StackPanel>
+                                                            <!-- T-159: the change text tints by
+                                                                 the 24h sign (the candle state
+                                                                 colors); a flat or unpriced row
+                                                                 keeps the plain ink. -->
+                                                            <TextBlock Grid.Row="1" Grid.Column="1"
+                                                                       Text="{Binding Change24hText}"
+                                                                       Classes="watch-change"
+                                                                       Classes.up="{Binding IsChangeUp}"
+                                                                       Classes.down="{Binding IsChangeDown}"
+                                                                       FontSize="{StaticResource CaptionFontSize}"
+                                                                       HorizontalAlignment="Right"
+                                                                       VerticalAlignment="Center" />
                                                             <!-- The sparkline: the viewport's one
                                                                  synthetic shape, the row's price
                                                                  ring mapped onto the canvas (the
@@ -756,10 +777,11 @@
                                                                  T-159 colors it by the ring's own
                                                                  oldest-to-newest direction, the
                                                                  Highlight line stays the
-                                                                 no-signal state -->
-                                                            <Polyline Grid.Column="1"
-                                                                      Width="96"
-                                                                      Height="28"
+                                                                 no-signal state. -->
+                                                            <Polyline Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                                      Width="48"
+                                                                      Height="16"
+                                                                      Margin="8,0,0,0"
                                                                       VerticalAlignment="Center"
                                                                       Classes="watch-spark"
                                                                       Classes.up="{Binding IsSparklineUp}"
@@ -887,13 +909,13 @@
                                            VerticalAlignment="Center" />
                                 <Border Grid.Column="1"
                                         CornerRadius="6"
-                                        Background="{DynamicResource Highlight}"
+                                        Background="{DynamicResource Accent}"
                                         Padding="4,4"
                                         IsVisible="{Binding HasCountBadge}"
                                         VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Count}"
                                                FontSize="{StaticResource CaptionFontSize}"
-                                               Foreground="{DynamicResource ChipForeground}" />
+                                               Foreground="{DynamicResource AccentForeground}" />
                                 </Border>
                                 <TextBlock Grid.Column="2"
                                            Text="{Binding Summary}"
@@ -948,15 +970,16 @@
                         <!-- The pick hints (T-124 compare, T-196 watchlist): while the
                              palette rides a pick, the rows rank the current exchange
                              only and Enter completes the ride instead of switching
-                             the workspace. -->
+                             the workspace. The primary ink carries the instruction
+                             (T-269: Accent text fails AA at the caption size). -->
                         <TextBlock Grid.Row="2"
                                    Text="{loc:Localized Palette.CompareHint}"
-                                   Foreground="{DynamicResource Highlight}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    FontSize="{StaticResource CaptionFontSize}"
                                    IsVisible="{Binding Palette.IsPickingCompare}" />
                         <TextBlock Grid.Row="2"
                                    Text="{loc:Localized Palette.WatchlistHint}"
-                                   Foreground="{DynamicResource Highlight}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    FontSize="{StaticResource CaptionFontSize}"
                                    IsVisible="{Binding Palette.IsPickingWatchlist}" />
                         <Grid Grid.Row="3">
@@ -1018,7 +1041,7 @@
                                                      in-memory session list. -->
                                                 <TextBlock Grid.Column="0"
                                                            Text="★"
-                                                           Foreground="{DynamicResource Highlight}"
+                                                           Foreground="{DynamicResource Accent}"
                                                            VerticalAlignment="Center"
                                                            IsVisible="{Binding IsFavorite}" />
                                                 <TextBlock Grid.Column="1"

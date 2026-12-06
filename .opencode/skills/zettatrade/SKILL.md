@@ -30,8 +30,8 @@ architecture-side canon plus the on-demand references beside it.
 - Avalonia 12: package is `ReactiveUI.Avalonia`, namespace `ReactiveUI.Avalonia` (not `Avalonia.ReactiveUI`).
 
 ## Localization (mandatory)
-- All code, comments, XML docs, commit messages and internal strings are English.
-- User-facing strings only via the localization system. Static strings: `{loc:Localized Key}` directly in XAML.
+- Repository prose is English-only: code, comments, XML docs, commit messages, docs, skills, agent cards, tests, task prose and config comments. Product localization resources (`*.resx` catalogs, localized landing pages and native language display names) are the only exception; a fixture that must carry a localized string marks the line with `language-lint: allow`.
+- All internal strings are English. User-facing strings only via the localization system. Static strings: `{loc:Localized Key}` directly in XAML.
 - NEVER create ViewModel properties for static localized strings. ViewModel properties only for dynamic data.
 - No `INotifyPropertyChanged` for localization, no `LocalizedViewModelBase`.
 - Language and theme switch at runtime without restart.

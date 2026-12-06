@@ -43,7 +43,7 @@ public sealed class TradeMessageComposerTests
             FillEvent(price: 67_000m, exchange: "bybit"),
             TradeNotificationLane.Paper);
 
-        message.Should().Be("Купить 0.50000000 BTC/USDT исполнено по 67000.00000000 — bybit (Симулятор)");
+        message.Should().Be("Купить 0.50000000 BTC/USDT исполнено по 67000.00000000 — bybit (Симулятор)"); // language-lint: allow
     }
 
     /// <summary>A sell fill carries the sell's own word, the F8-invariant numbers and the standing lane's tag.</summary>
@@ -86,7 +86,7 @@ public sealed class TradeMessageComposerTests
             TradeEvent(TradeNotificationKind.Cancel, "BTC/USDT", exchange: "bybit"),
             TradeNotificationLane.Paper);
 
-        message.Should().Be("Ордер отменён: BTC/USDT — bybit (Симулятор)");
+        message.Should().Be("Ордер отменён: BTC/USDT — bybit (Симулятор)"); // language-lint: allow
     }
 
     /// <summary>A cancellation whose symbol could not be recovered composes the symbolless line.</summary>
@@ -129,10 +129,10 @@ public sealed class TradeMessageComposerTests
                 TradeNotificationKind.Reject,
                 "BTC/USDT",
                 exchange: "bybit",
-                reason: "отказ по цене"),
+                reason: "отказ по цене"), // language-lint: allow
             TradeNotificationLane.Paper);
 
-        message.Should().Be("Ордер отклонён: BTC/USDT — отказ по цене (bybit, Симулятор)");
+        message.Should().Be("Ордер отклонён: BTC/USDT — отказ по цене (bybit, Симулятор)"); // language-lint: allow
     }
 
     #endregion Tests: the rejection golden

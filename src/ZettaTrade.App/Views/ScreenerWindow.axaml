@@ -43,7 +43,7 @@
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="Button.column-sort:focus">
-            <Setter Property="BorderBrush" Value="{DynamicResource Highlight}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
         </Style>
         <Style Selector="Button.column-sort:pointerover">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
@@ -155,6 +155,9 @@
                            IsVisible="{Binding IsCatalogUnavailable}" />
                 <TextBlock Text="{loc:Localized Screener.WaitingTicks}"
                            IsVisible="{Binding IsWaitingTicks}" />
+                <TextBlock Text="{loc:Localized Screener.NoMatches}"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding IsNoMatches}" />
 
                 <!-- Column headers: the emphasized header row over the
                      grammar's hairline; the numeric columns are the sort

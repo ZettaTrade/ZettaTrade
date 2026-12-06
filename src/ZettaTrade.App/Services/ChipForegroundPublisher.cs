@@ -35,6 +35,13 @@ using Microsoft.Extensions.Logging;
 /// dark fill on the same surface can deny both candidates; the derivation
 /// keeps the better of the two (best-effort), and the shipped themes'
 /// own battery guards their margins.
+///
+/// The accent role (T-269) publishes its own readable ink in the same
+/// pass: the blue primary fill is neither the bright nor the dark state
+/// family (black over the dark palette's #2563eb reads 4.05:1), so the
+/// "AccentForeground" brush scores the candidates against Accent alone.
+/// Every Accent-filled mark — the title-bar logo, the update chip, the
+/// notification badge, the chat's user turn — rides that pair.
 /// </summary>
 /// <remarks>
 /// Lifecycle: the subscription rides <see cref="IAsyncInitializable"/>
@@ -52,6 +59,9 @@ public sealed class ChipForegroundPublisher : IAsyncInitializable
 {
     /// <summary>The resource key the chip consumers ride.</summary>
     public const string ResourceKey = "ChipForeground";
+
+    /// <summary>The resource key the Accent-filled marks ride (T-269).</summary>
+    public const string AccentForegroundResourceKey = "AccentForeground";
 
     /// <summary>The achromatic candidates, in argmax tie order.</summary>
     private static readonly string[] Candidates = ["#000000", "#ffffff"];
@@ -116,8 +126,16 @@ public sealed class ChipForegroundPublisher : IAsyncInitializable
             fills.Add($"#{fill.R:X2}{fill.G:X2}{fill.B:X2}");
         }
 
+        if (!app.Resources.TryGetValue("Accent", out var accentValue) ||
+            accentValue is not Color accent)
+        {
+            return;
+        }
+
         app.Resources[ResourceKey] =
             new SolidColorBrush(Color.Parse(ChooseForeground(fills)));
+        app.Resources[AccentForegroundResourceKey] = new SolidColorBrush(
+            Color.Parse(ChooseForeground([$"#{accent.R:X2}{accent.G:X2}{accent.B:X2}"])));
     }
 
     /// <summary>The candidate scoring: every candidate against every fill

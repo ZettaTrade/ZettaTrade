@@ -7,7 +7,7 @@
 
 .DESCRIPTION
     1. Branch / protected files / scope check
-    2. Static rules from AGENTS.md, applied to ADDED lines only (existing debt is ignored)
+    2. Static rules from AGENTS.md and the English-only language lint, applied to ADDED lines only (existing debt is ignored)
     3. .resx check via scripts/check-resx.ps1 (en/ru key sets in sync + module prefix rule)
     4. Commit message check
     5. dotnet build (warnings as errors), dotnet test, dotnet format --verify-no-changes
@@ -44,16 +44,35 @@ function Invoke-Git {
     # Windows PowerShell 5.1 turns native stderr output into a terminating error under 'Stop'
     # (git warns about CRLF, for example). Exit codes are checked explicitly instead.
     $ErrorActionPreference = 'Continue'
-    $out = & git -c core.quotepath=false @args 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed: $($out -join ' ')" }
+    # Native tools emit UTF-8; Windows PowerShell 5.1 otherwise decodes it with
+    # the console code page, turning UTF-8 punctuation into stray Cyrillic and
+    # tripping the language lint on English text. Scope the encoding to the call.
+    $savedEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $out = & git -c core.quotepath=false @args 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        [Console]::OutputEncoding = $savedEncoding
+    }
+    if ($code -ne 0) { throw "git $($args -join ' ') failed: $($out -join ' ')" }
     @($out | ForEach-Object { $_.ToString() })
 }
 
 # Runs a native tool and returns its exit code plus merged stdout/stderr.
 function Invoke-Tool([string]$Exe, [string[]]$Arguments) {
     $ErrorActionPreference = 'Continue'   # same PowerShell 5.1 stderr issue as in Invoke-Git
-    $out = & $Exe @Arguments 2>&1 | ForEach-Object { $_.ToString() }
-    [pscustomobject]@{ Code = $LASTEXITCODE; Output = @($out) }
+    $savedEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $out = & $Exe @Arguments 2>&1 | ForEach-Object { $_.ToString() }
+        $code = $LASTEXITCODE
+    }
+    finally {
+        [Console]::OutputEncoding = $savedEncoding
+    }
+    [pscustomobject]@{ Code = $code; Output = @($out) }
 }
 
 function Test-AnyLike([string]$Text, [string[]]$Patterns) {
@@ -111,6 +130,25 @@ function Get-AddedLines([string]$Base) {
         if ($l -match '^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@') { $line = [int]$Matches[1]; continue }
         if ($l.StartsWith('+')) {
             [pscustomobject]@{ File = $file; Line = $line; Text = $l.Substring(1) }
+            $line++
+        }
+    }
+}
+
+# Yields { File, Line, Text } for every added line in repository text files.
+# The language lint needs docs, configs and scripts too, not only .cs/.xaml.
+function Get-AddedTextLines([string]$Base) {
+    $textExts = @('.cs', '.axaml', '.xaml', '.md', '.props', '.targets', '.csproj', '.sln', '.slnx', '.json', '.yml', '.yaml', '.txt', '.toml', '.ps1', '.cmd', '.html', '.js', '.css')
+    $diff = Invoke-Git diff -U0 --no-color --diff-filter=AM $Base '--' '.'
+    $file = $null
+    $line = 0
+    foreach ($l in $diff) {
+        if ($l -like '+++ b/*') { $file = $l.Substring(6); continue }
+        if ($l -match '^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@') { $line = [int]$Matches[1]; continue }
+        if ($l.StartsWith('+')) {
+            if ($file -and ($textExts -contains [IO.Path]::GetExtension($file).ToLowerInvariant())) {
+                [pscustomobject]@{ File = $file; Line = $line; Text = $l.Substring(1) }
+            }
             $line++
         }
     }
@@ -250,6 +288,32 @@ try {
         }
     }
 
+    # ---------------------------------------------------------------- language (added lines only)
+    # The repository is English-only outside product localization resources.
+    # .resx catalogs are product content and are not scanned; localized landing
+    # pages are skipped by path. A test or code fixture that must carry a
+    # localized string marks the line with `language-lint: allow`.
+    $languagePattern = '[\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]'
+    $languageMarker = 'language-lint:\s*allow'
+    $languageHits = [System.Collections.Generic.List[string]]::new()
+    foreach ($a in @(Get-AddedTextLines -Base $base)) {
+        if ($a.File -like '*.ru.html') { continue }
+        if ($a.Text -match $languageMarker) { continue }
+        if ($a.Text -match $languagePattern) {
+            $languageHits.Add("$($a.File):$($a.Line)")
+            if ($languageHits.Count -ge 25) { break }
+        }
+    }
+    foreach ($f in $changed) {
+        if ($f -match $languagePattern) {
+            $languageHits.Add("${f}:path")
+            if ($languageHits.Count -ge 25) { break }
+        }
+    }
+    if ($languageHits.Count -gt 0) {
+        $errors.Add("[LANGUAGE] non-English natural-language text in repository files; the repository is English-only outside product localization resources (mark a justified fixture with 'language-lint: allow'):`n    " + ($languageHits -join "`n    "))
+    }
+
     if (-not $SkipTests -and -not (Test-Path (Join-Path $root 'tests'))) {
         $warnings.Add('[TEST] No tests directory: dotnet test does not verify anything.')
     }
@@ -323,6 +387,9 @@ try {
         if ($s -like 'Merge *') { continue }   # merge commits are branch-model artifacts, not feature commits
         if ($s -notmatch '^(feat|fix|refactor|docs|test|chore|perf|build|ci)(\([\w\-\.]+\))?!?: .{3,}') {
             $errors.Add("[COMMIT] '$s' is not an English conventional commit (feat:, fix:, refactor:, docs:).")
+        }
+        if ($s -match $languagePattern) {
+            $errors.Add("[COMMIT] '$s' contains non-English natural-language text; commit subjects are English-only.")
         }
     }
     $dirty = @(Invoke-Git status --porcelain | Where-Object { $_ })

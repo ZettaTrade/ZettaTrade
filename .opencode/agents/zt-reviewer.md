@@ -18,6 +18,7 @@ Checklist:
 4. Async/concurrency: no blocking, no lock in async code, CancellationToken passed, no fire-and-forget.
 5. TRADING SAFETY (highest priority): every order via IRiskManager, no defaulting of invalid values, human confirmation for high-risk operations, secrets only via ISecretStore, nothing on stdout, no real keys.
 6. Scope creep: changes outside the task's scope, shared files touched, speculative abstractions (YAGNI).
+7. Language: added repository text is English-only; no Russian, Chinese or other natural-language prose outside product localization resources, and every justified localized fixture carries `language-lint: allow`.
 
 Output format:
 VERDICT: APPROVE | CHANGES_REQUESTED | HUMAN_REVIEW_REQUIRED

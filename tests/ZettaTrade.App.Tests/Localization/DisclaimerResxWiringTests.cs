@@ -46,10 +46,9 @@ public sealed class DisclaimerResxWiringTests
     [Fact]
     public void TheRuCatalog_CarriesTheStandingStatements()
     {
-        // The two statements the board task pins («не является инвестиционной
-        // рекомендацией», «не использовать с реальными средствами без
-        // собственного тестирования») must survive translations: both ru
-        // paragraphs hold their claims.
+        // The two statements the board task pins (the not-investment-advice
+        // statement and the own-testing-first statement) must survive
+        // translations: both localized paragraphs hold their claims.
         var notAdvice = Strings.ResourceManager.GetString(
             "Trading.Disclaimer.NotAdvice",
             CultureInfo.GetCultureInfo("ru"));
@@ -57,7 +56,7 @@ public sealed class DisclaimerResxWiringTests
             "Trading.Disclaimer.RealFunds",
             CultureInfo.GetCultureInfo("ru"));
 
-        (notAdvice ?? string.Empty).Should().Contain("инвестиц", "the not-investment-advice statement is the point");
-        (realFunds ?? string.Empty).Should().Contain("реальными средствами", "the own-testing-first statement is the point");
+        (notAdvice ?? string.Empty).Should().Contain("инвестиц", "the not-investment-advice statement is the point"); // language-lint: allow
+        (realFunds ?? string.Empty).Should().Contain("реальными средствами", "the own-testing-first statement is the point"); // language-lint: allow
     }
 }

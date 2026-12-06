@@ -1,5 +1,6 @@
 ## Localization (Reactive Approach)
-- All internal code in English; user-facing strings via LocalizationManager
+- Repository prose is English-only: code, comments, XML docs, commit messages, docs, skills, agent cards, tests, task prose and config comments. Product localization resources (`*.resx` catalogs, localized landing pages and native language display names) are the only exception; a fixture that must carry a localized string marks the line with `language-lint: allow`.
+- All internal strings are English; user-facing strings via LocalizationManager
 - Resource files: Strings.{culture}.resx (standard .NET .resx format)
 - ResourceManager loads strings from embedded .resx resources
 - Primary languages: en, ru; planned: zh-CN, ja, ko, es, de, fr

@@ -36,8 +36,8 @@ using ZettaTrade.Infrastructure.Shell;
 /// icon beside the caption (the applied template renders no Icon
 /// presenter, so the icons ride the header compositions), and the
 /// window's chrome rides the approved strips — the 190 px title-bar
-/// backing with its right hairline and the rail note, and the full-width
-/// pinned footer over the title-bar fill. The derived keys ride the
+/// backing with its right hairline, and the full-width pinned footer
+/// over the title-bar fill. The derived keys ride the
 /// theme publish, so every real-window fact applies the shipped dark
 /// palette first (the publish tests' recipe) — the bare headless world
 /// never runs the theme apply the real app does.
@@ -69,9 +69,10 @@ public sealed class HeadlessSettingsRailTests
             ["Error"] = "#ef4444",
         };
 
-    /// <summary>The rail's five categories in strip order.</summary>
+    /// <summary>The rail's six categories in strip order.</summary>
     private static readonly string[] RailKeys =
     {
+        "Settings.Tab.General",
         "Settings.Tab.Appearance",
         "Settings.Tab.Indicators",
         "Settings.Tab.Integrations",
@@ -163,7 +164,7 @@ public sealed class HeadlessSettingsRailTests
             await HeadlessWorld.OnUi(() =>
             {
                 var tabs = HeadlessWorld.Descendants<TabItem>(window).ToList();
-                tabs.Should().HaveCount(5, "the rail's five categories materialize");
+                tabs.Should().HaveCount(6, "the rail's six categories materialize");
                 tabs.Select(tab => tab.TabStripPlacement)
                     .Should().OnlyContain(
                         placement => placement == Dock.Left,
@@ -227,7 +228,7 @@ public sealed class HeadlessSettingsRailTests
             await HeadlessWorld.OnUi(() =>
             {
                 var tabs = HeadlessWorld.Descendants<TabItem>(window).ToList();
-                tabs.Should().HaveCount(5, "the rail's five categories materialize");
+                tabs.Should().HaveCount(6, "the rail's six categories materialize");
 
                 foreach (var (tab, key) in tabs.Zip(RailKeys))
                 {
@@ -302,12 +303,11 @@ public sealed class HeadlessSettingsRailTests
 
     /// <summary>
     /// The rail strip rides the approved chrome: the 190 px backing
-    /// touches the window's left and top edges, wears the dark palette's
-    /// title-bar fill with its right hairline, and carries the rail note
-    /// (decorative — the rail's clicks belong to the items).
+    /// touches the window's left and top edges, and wears the dark
+    /// palette's title-bar fill with its right hairline.
     /// </summary>
     [Fact]
-    public async Task TheRailStrip_RidesTheTitleBarBackingWithTheNote()
+    public async Task TheRailStrip_RidesTheTitleBarBacking()
     {
         var manager = await RegisterDarkTheme();
         var window = await ShowSettingsWindowAsync(ComposeSettingsViewModel(["SMA"]));
@@ -332,11 +332,6 @@ public sealed class HeadlessSettingsRailTests
                 ((ISolidColorBrush)backing.Background!).Color.Should().Be(
                     Color.Parse("#11111c"),
                     "the backing wears the dark palette's title-bar fill (the approved strip)");
-
-                var note = HeadlessWorld.Descendants<TextBlock>(backing)
-                    .Single(text => text.Text == LocalizationManager.Instance.GetString("Settings.Rail.Note"));
-                note.IsHitTestVisible.Should().BeFalse(
-                    "the note is decorative — the rail's clicks belong to the items");
             });
         }
         finally

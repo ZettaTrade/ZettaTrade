@@ -48,9 +48,6 @@ public class TradeTapeWidget : Control
     /// </summary>
     private const double HeaderHeightPx = 26;
 
-    /// <summary>Horizontal padding of the columns.</summary>
-    private const float PaddingPx = 8;
-
     private const float HeaderFontSizePx = 12;
     private const float ColumnHeaderFontSizePx = 10;
     private const float RowFontSizePx = 11;
@@ -644,13 +641,48 @@ public class TradeTapeWidget : Control
 
                 using var headerFont = new SKFont(SKTypeface.Default, HeaderFontSizePx);
 
-                canvas.DrawText(hint, width - PaddingPx, HeaderBaselinePx, SKTextAlign.Right, headerFont, headerPaint);
+                canvas.DrawText(
+                    hint,
+                    width - TradeTapeColumnLayout.PaddingPx,
+                    HeaderBaselinePx,
+                    SKTextAlign.Right,
+                    headerFont,
+                    headerPaint);
             }
 
             using var columnFont = new SKFont(SKTypeface.Default, ColumnHeaderFontSizePx);
-            canvas.DrawText(page.TimeHeader, PaddingPx, ColumnHeaderBaselinePx, SKTextAlign.Left, columnFont, textPaint);
-            canvas.DrawText(page.PriceHeader, width / 2, ColumnHeaderBaselinePx, SKTextAlign.Center, columnFont, textPaint);
-            canvas.DrawText(page.SizeHeader, width - PaddingPx, ColumnHeaderBaselinePx, SKTextAlign.Right, columnFont, textPaint);
+
+            // The anchors come from the measured row text (T-271): the time
+            // column steps down to HH:mm, then out, before the price could
+            // ever touch it — the price and size always keep the gutter.
+            var columns = PlanColumns(page, width, columnFont, font, whaleFont);
+
+            if (columns.ShowsTime)
+            {
+                canvas.DrawText(
+                    page.TimeHeader,
+                    TradeTapeColumnLayout.PaddingPx,
+                    ColumnHeaderBaselinePx,
+                    SKTextAlign.Left,
+                    columnFont,
+                    textPaint);
+            }
+
+            canvas.DrawText(
+                page.PriceHeader,
+                columns.PriceRight,
+                ColumnHeaderBaselinePx,
+                SKTextAlign.Right,
+                columnFont,
+                textPaint);
+
+            canvas.DrawText(
+                page.SizeHeader,
+                columns.SizeRight,
+                ColumnHeaderBaselinePx,
+                SKTextAlign.Right,
+                columnFont,
+                textPaint);
 
             foreach (var row in page.Rows)
             {
@@ -664,30 +696,74 @@ public class TradeTapeWidget : Control
                     _ => textPaint,
                 };
 
-                canvas.DrawText(
-                    row.TimeText,
-                    PaddingPx,
-                    row.Y + RowBaselineOffsetPx,
-                    SKTextAlign.Left,
-                    font,
-                    textPaint);
+                if (columns.ShowsTime)
+                {
+                    var timeText = columns.UsesCompactTime
+                        ? TradeTapeColumnLayout.CompactClock(row.TimeText)
+                        : row.TimeText;
+
+                    canvas.DrawText(
+                        timeText,
+                        TradeTapeColumnLayout.PaddingPx,
+                        row.Y + RowBaselineOffsetPx,
+                        SKTextAlign.Left,
+                        font,
+                        textPaint);
+                }
 
                 canvas.DrawText(
                     row.PriceText,
-                    width / 2,
+                    columns.PriceRight,
                     row.Y + RowBaselineOffsetPx,
-                    SKTextAlign.Center,
+                    SKTextAlign.Right,
                     font,
                     sidePaint);
 
                 canvas.DrawText(
                     row.SizeText,
-                    width - PaddingPx,
+                    columns.SizeRight,
                     row.Y + RowBaselineOffsetPx,
                     SKTextAlign.Right,
                     row.IsWhale ? whaleFont : font,
                     row.IsWhale ? whalePaint : sidePaint);
             }
+        }
+
+        /// <summary>
+        /// Measure the visible page once per frame and plan the three
+        /// anchors: the widest row text (never the narrower caption) decides
+        /// whether the full clock, the compact clock or no clock fits.
+        /// </summary>
+        private static TradeTapeColumns PlanColumns(
+            TradeTapePage page,
+            float width,
+            SKFont columnFont,
+            SKFont rowFont,
+            SKFont whaleFont)
+        {
+            var timeWidth = columnFont.MeasureText(page.TimeHeader);
+            var compactTimeWidth = timeWidth;
+            var priceWidth = columnFont.MeasureText(page.PriceHeader);
+            var sizeWidth = columnFont.MeasureText(page.SizeHeader);
+
+            foreach (var row in page.Rows)
+            {
+                timeWidth = MathF.Max(timeWidth, rowFont.MeasureText(row.TimeText));
+                compactTimeWidth = MathF.Max(
+                    compactTimeWidth,
+                    rowFont.MeasureText(TradeTapeColumnLayout.CompactClock(row.TimeText)));
+                priceWidth = MathF.Max(priceWidth, rowFont.MeasureText(row.PriceText));
+                sizeWidth = MathF.Max(
+                    sizeWidth,
+                    (row.IsWhale ? whaleFont : rowFont).MeasureText(row.SizeText));
+            }
+
+            return TradeTapeColumnLayout.Plan(
+                width,
+                timeWidth,
+                compactTimeWidth,
+                priceWidth,
+                sizeWidth);
         }
 
         private void DrawNoDataMessage(

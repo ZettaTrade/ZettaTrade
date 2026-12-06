@@ -5,7 +5,7 @@
 4. Consider plugin boundary — new adapters should be separate assemblies
 5. AI features should work with local models first, cloud as enhancement
 6. Never hardcode exchange-specific logic in core
-7. **All code, comments, and internal strings MUST be in English**
+7. **Repository prose is English-only**: code, comments, XML docs, commit messages, docs, tests, task prose and config comments; product localization resources are the only exception, and a fixture that must carry a localized string marks the line with `language-lint: allow`.
 8. User-facing strings must use localization system (never hardcoded)
 9. **For localization: use {loc:Localized Key} in XAML for static strings, ViewModel properties ONLY for dynamic data**
 10. **NEVER create ViewModel properties for localized strings** — use direct XAML binding instead

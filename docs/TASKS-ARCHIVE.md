@@ -157,7 +157,7 @@ the board and its section below.
 - **Scope:** depth rendering in `src/ZettaTrade.UI/Charting` (Skia widget, CandlestickChart pattern), `src/ZettaTrade.App` (self-fed `OrderBookViewModel` + wiring), `src/ZettaTrade.Infrastructure/Exchange` (lazy stream start on first subscriber), resx `OrderBook.*` en+ru + `check-resx.ps1` prefix. Tests across Infrastructure/App/UI test projects. Core contracts untouched.
 - **What:** Depth view with bids/asks, live updates.
 - **Pre-existing runtime facts discovered at start (2026-11-01 probe):**
-  - `WhenActivated` never fires for VMs bound as nested-panel DataContexts: the main workspace runs with `ChartViewModel` dead (no symbols, no bars, "Нет данных"). Workspace VMs therefore use ctor subscriptions (the documented `StatusBarViewModel` precedent) and the widget subscribes on view attach; the chart's own gap is queued separately as T-017, not patched in scope here.
+  - `WhenActivated` never fires for VMs bound as nested-panel DataContexts: the main workspace runs with `ChartViewModel` dead (no symbols, no bars, "No data"). Workspace VMs therefore use ctor subscriptions (the documented `StatusBarViewModel` precedent) and the widget subscribes on view attach; the chart's own gap is queued separately as T-017, not patched in scope here.
   - Nobody started the live subsystem: `ConnectAsync`/`SubscribeSymbolAsync` had no callers — market-data streams were unreachable (`SubscribeOrderBook` returned a never-filled subject). T-011 adds demand-driven stream start.
 - **Design:**
   - `ExchangeAdapterBase`: stream-subject seams get a virtual `StartSymbolStreamsAsync(Symbol, CancellationToken)` starter (default no-op); the first subscription triggers the start, an in-flight start is cancelled with the subscription; repeated outer subscriptions re-run the idempotent start (documented). `BinanceAdapter` implements the starter: connect once (guard), then SUBSCRIBE the symbol's ticker/book/trade streams, serialized via `SemaphoreSlim` (no `lock` in async code).
@@ -193,7 +193,7 @@ the board and its section below.
 - **Status:** done. Merged into develop as `8e4d11d` (fast-forward). Outcome:
   - Shipped per the design: `MenuViewModel.OpenAiChatRequested` + routed `HandleOpenAiChatAsync` (the dead `Task.CompletedTask` is gone); `MainWindow` registers `FocusChatAsync` in `OnOpened` and focuses the named `ChatInput`; `KeyBinding Gesture="Ctrl+Shift+A"` on the window + menu `InputGesture` (the T-002 follow-up debt is closed). `StatusBarViewModel` stores `_lastConnectionState` (bool?, null before the first report) and derives the chip text via the injected `ILocalizationManager` from the pre-existing `Status.Connected`/`Status.Disconnected` keys — the hardcoded English literals are gone; `LanguageChanged` re-derives so a runtime switch keeps the chip localized. `MainViewModel` ctor-subscribes the 2 s poll (`Observable.Return` + `Interval` → `DistinctUntilChanged` → `ObserveOnUiThread` → `UpdateConnectionStatus`); `CompositionRoot` gained the `MainViewModel` full-resolve with the `IMarketDataAdapter` dep. Core contracts untouched.
   - Tests 148 → 152: +1 `MenuViewModelTests` (OpenAiChat routing), +3 `StatusBarViewModelTests` (localized state per value, language-switch re-derive, empty before the first report). GATE PASSED (13 Core + 80 App + 28 Infra + 31 UI = 152).
-  - Probe (`t012-live-probe.ps1`, UIA on the real exe): chip timeline t0 `Готов | Отключено | Dark | ru | 0.1.0-alpha.12` → t1 `Подключено` — the disconnected→connected transition is caught inside the 2 s poll and stays localized RU; the status-strip screenshot shows the shipped strip. Menu route: UIA Invoke on «ИИ Чат» → focus + typed `!` lands in the chat input (`keys=True values=[!]`). Hotkey route: `Ctrl+Shift+A` then `?` → `keys=True values=[!?]` — both the binding and the focus proven by the round-tripped character.
+  - Probe (`t012-live-probe.ps1`, UIA on the real exe): chip timeline t0 `Ready | Disconnected | Dark | ru | 0.1.0-alpha.12` → t1 `Connected` — the disconnected→connected transition is caught inside the 2 s poll and stays localized; the status-strip screenshot shows the shipped strip. Menu route: UIA Invoke on "AI Chat" → focus + typed `!` lands in the chat input (`keys=True values=[!]`). Hotkey route: `Ctrl+Shift+A` then `?` → `keys=True values=[!?]` — both the binding and the focus proven by the round-tripped character.
   - Probe lessons: (1) when testing `Ctrl+Shift+A` after typing into the input, blur via the window-root `SetFocus()` — a ComboBox blur enables Avalonia type-ahead and swallows the letter key, which made the first hotkey run look like an app failure (it never was); (2) .ps1 probe scripts with Cyrillic literals need UTF-8 + BOM for PS 5.1 (without it the parser dies mid-regex).
 
 ## T-013 — Order dialog fixes: market-order JSON strings + combo clipping
@@ -201,9 +201,9 @@ the board and its section below.
 - **Branch:** `fix/order-dialog` (worktree `zt-dialog-fix`, cut from develop @ 54cdeef; `scripts/new-worktree.ps1` only creates `feat/` branches, so the branch came from `git worktree add -b fix/order-dialog` directly)
 - **Scope:** `src/ZettaTrade.Infrastructure/Exchange` (Binance payload parsing), `src/ZettaTrade.App/Views/NewOrderDialogWindow.axaml` (widths), `tests/ZettaTrade.Infrastructure.Tests`. VM/App pipeline untouched. User-reported.
 - **What:**
-  - Placing a **market** order fails with "Ордер не размещён: The requested operation requires an element of type 'Number', but the target element has type 'String'": the paper adapter resolves the fill price from the latest bar, and Binance klines (REST) return numeric kline fields as JSON strings while `GetBarsAsync` calls `JsonElement.GetDecimal()` directly (limit orders take the fill price from the order itself, which is why the T-008/T-010 probes never hit it).
+  - Placing a **market** order fails with "Order not placed: The requested operation requires an element of type 'Number', but the target element has type 'String'": the paper adapter resolves the fill price from the latest bar, and Binance klines (REST) return numeric kline fields as JSON strings while `GetBarsAsync` calls `JsonElement.GetDecimal()` directly (limit orders take the fill price from the order itself, which is why the T-008/T-010 probes never hit it).
   - The same crash pattern is latent in three more places of `BinanceAdapter`: WS ticker fields (`c`/`b`/`a`/`v`/`P`), depth price levels (`bids`/`asks` arrays) and trades (`p`/`q`) — all numeric values are strings on the wire; the WS handler currently swallows every one of these failures into "Error handling WebSocket message".
-  - The type combo clips the RU "Рыночный" label: window is 380 px with `*,*,*` columns (≈109 px per combo).
+  - The type combo clips the localized market-order label: window is 380 px with `*,*,*` columns (≈109 px per combo).
 - **Fix direction:** one tolerant number parser (JSON `String` → invariant parse, `Number` → `GetDecimal`) applied at all four sites; klines regression test with the real Binance payload shape; dialog window 380 → 440.
 - **Status:** done. Merged into develop as `b4871af`. Outcome:
   - New internal `BinanceJsonNumbers.ParseDecimal(JsonElement)` (`Exchange/BinanceJsonNumbers.cs`): `Number` → `GetDecimal()`, `String` → invariant `decimal.Parse`, any other kind → explicit throw (never a defaulted value). All four `BinanceAdapter` sites now go through it: klines OHLCV, WS ticker (`c`/`b`/`a`/`v`/`P`), depth `bids`/`asks` levels, trades (`p`/`q`) — the latent WS crashes died with the reported one.
@@ -297,17 +297,17 @@ the board and its section below.
 
 - **Branch:** `feat/workspace-symbols` (started 2026-11-01, cut from develop @ 7c55834)
 - **Scope:** `src/ZettaTrade.App` (workspace symbol flow: `ChartViewModel` + `OrderBookViewModel` follow one selection; the dead `WhenActivated` path for nested-panel DataContext VMs), possibly a small `MainViewModel` coordination change.
-- **What:** Born from the T-011 probe: `ChartViewModel` is silently dead (its `WhenActivated` never fires for a nested DataContext, so the symbol combo stays empty and the chart draws "Нет данных"), and the T-011 book carries its own typed symbol. The workspace should have ONE active symbol driving chart and book; this task decides whether that is ctor-subscription bootstrap, view-attached activation, or an explicit workspace-level `SelectedSymbol` owner, then removes the duplicate default the two panels currently hold.
+- **What:** Born from the T-011 probe: `ChartViewModel` is silently dead (its `WhenActivated` never fires for a nested DataContext, so the symbol combo stays empty and the chart draws "No data"), and the T-011 book carries its own typed symbol. The workspace should have ONE active symbol driving chart and book; this task decides whether that is ctor-subscription bootstrap, view-attached activation, or an explicit workspace-level `SelectedSymbol` owner, then removes the duplicate default the two panels currently hold.
 - **Design (decided):** ctor-subscription bootstrap — the workspace VMs are singletons bound as nested DataContexts where `WhenActivated` is a proven dead path (T-011 probe), so `ChartViewModel` drops `IActivatableViewModel` and mirrors the StatusBar/book pattern: ctor-built Rx pipelines, raw test-visible streams, UI-thread hops only for property assignment. Selection ownership: `ChartViewModel` (the only panel holding the symbols list) exposes a raw `IObservable<Symbol> SymbolSelections` (combo changes and the list-0 preselect both flow through one `WhenAnyValue(SelectedSymbol)`); `CompositionRoot` wires chart → `OrderBookViewModel`, which follows the selection by writing its free-typed `SymbolInput` (one owner, typed input remains the offline override; the last user action wins), so the book's and the chart's defaults stop being two independent owners. XAML stays unchanged: the existing combo keeps driving `Chart.SelectedSymbol`.
 - **Acceptance:**
   - Selecting a symbol in the workspace combo drives both the chart and the order book (probe).
-  - The chart shows real klines on cold start again (regression: the "Нет данных" dead state disappears without a page refresh).
+  - The chart shows real klines on cold start again (regression: the "No data" dead state disappears without a page refresh).
   - gate.
 - **Status:** done. Canon: the feature commit `dc09eb9` is on develop (fast-forward merge). Outcome:
   - Shipped: `ChartViewModel` rewritten without `IActivatableViewModel` — ctor-built pipelines per the singleton precedent; raw `SymbolSelections` (the combo change and the list-0 preselect flow through one `WhenAnyValue(SelectedSymbol)` chain); `BarsUpdates` = `Select(LoadBars).Switch().Replay(1).RefCount()` — a hot shared machine: exactly one load pipeline no matter how many watchers, late watchers get the latest bars; a silent `Catch<OperationCanceledException>` first (Switch-cancel is the normal outcome, no "failed" log spam), then `Catch<Exception>` logs and keeps the machine alive for later selections. Instrumented INF logging (bars requested/delivered, "Symbols loaded: {N}; preselected {Symbol}") mirrors the adapter/SettingsService precedent.
   - `OrderBookViewModel` gained the `workspaceSelections` ctor stream: a workspace selection rewrites the typed `SymbolInput` (`symbol.Normalized`) — the last user action wins, the free-typed input stays the offline override; a workspace-stream failure is logged and the typed input keeps working. `CompositionRoot` wires chart → book with one line (`ChartViewModel.SymbolSelections`).
   - Tests 137 → 145: 5 `ChartViewModelTests` (ctor bootstrap without activation, raw selections flow, bars delivered for the latest selection, fast-switch cancels the in-flight load — a 30 ms fake plus token asserts, winner token verified alive at delivery time since a completed load ends its own Rx lease; a failed load keeps the machine) + 3 book workspace tests (selection rewrites the input and switches the feed, an identical selection does not tear the feed, a selection-source failure keeps the typed input working). `Bar` carries no symbol — fake bars mark theirs in `Close` (100/200/300).
-  - Probe (real Binance, UIA-driven combo): cold start — WS connect ~1.5 s; 50 symbols load, preselect ETH/BTC → "Chart bars load requested for ETH/BTC" → 168 candles delivered; the book header shows ETH/BTC too (the workspace preselect drives BOTH panels). UIA combo switch → ETH/USDT: bars requested+delivered, "Workspace selection applied: ETH/USDT", book header flips to ETH/USDT with live depth; screenshot pairs differ in both phases. The "Нет данных" dead-chart state is gone without any activation path.
+  - Probe (real Binance, UIA-driven combo): cold start — WS connect ~1.5 s; 50 symbols load, preselect ETH/BTC → "Chart bars load requested for ETH/BTC" → 168 candles delivered; the book header shows ETH/BTC too (the workspace preselect drives BOTH panels). UIA combo switch → ETH/USDT: bars requested+delivered, "Workspace selection applied: ETH/USDT", book header flips to ETH/USDT with live depth; screenshot pairs differ in both phases. The "No data" dead-chart state is gone without any activation path.
   - Follow-ups from the probe: the first symbols apply can lag ~4–10 s on an idle UI thread (a posted dispatcher job on a non-interacted window) — cold-start polish candidate (post priority or inline apply); illiquid pairs (BNB/ETH) produce byte-identical "after" screenshots (sparse depth) — probes must drive liquid symbols; a probe on a stale binary misreads behavior — guard probes behind a successful build.
 
 ## T-018 — App version display in the status bar (queued by the user at the T-017 merge)
@@ -322,7 +322,7 @@ the board and its section below.
 - **Status:** done. Canon: the feature commit `3c11ac8` is on develop (fast-forward merge). Outcome:
   - Shipped: `AppVersion` accessor in the App project — the entry-assembly informational version (MSBuild bakes `Directory.Build.props` `$(Version)`) read exactly ONCE via a static get-only property initializer (compiles to a readonly field + static ctor, thread-safe once semantics; reviewed with the user), the `+<git-commit>` suffix the SDK appends in repositories trimmed by `ToDisplayVersion`, and an "unknown" fallback so the chip can never be blank. `StatusBarViewModel` gained the `AppVersion` ctor-threaded property; `CompositionRoot` passes `AppVersion.Current` (the single production call site); XAML adds the fifth `Auto` status column — the chip sits rightmost after the language chip. The version string is tech state (like the theme name), no resx key.
   - Tests 145 → 148: 3 new `StatusBarViewModelTests` (the chip flow from the ctor, the git-suffix trim, the never-blank fallback) + the 3 existing ctor calls updated with a literal.
-  - Probe: UIA search over the window found exactly one version text node — `0.1.0-alpha.12`, no suffix leak; the status strip screenshot shows `Готов | Dark | ru | 0.1.0-alpha.12`. GATE PASSED (13 + 76 + 28 + 31 = 148).
+  - Probe: UIA search over the window found exactly one version text node — `0.1.0-alpha.12`, no suffix leak; the status strip screenshot shows `Ready | Dark | ru | 0.1.0-alpha.12`. GATE PASSED (13 + 76 + 28 + 31 = 148).
   - Branch tail: `Directory.Build.props` alpha.11 → alpha.12 (the in-file comment now flags T-018 → alpha.12, next alpha.13, and mentions the status-bar chip); `CHANGELOG.md` gains the alpha.12 section documenting T-018 and noting T-017 ships inside this release (T-017 merged without its own bump — accepted drift in the strictly "one release == one merged task" reading; the bump convention itself holds: next is alpha.13).
 
 ## T-019 — Startup-walk audit after the typed-registration guard fix (queued from T-015)
@@ -398,7 +398,7 @@ the board and its section below.
   - Shipped exactly the planned shape: `NewOrderDialogViewModel.ActiveExchangeName` — ctor-threaded `ActiveExchangeService`, bootstrapped by the facade behavioral stream's emission zero (the stream emits its current adapter on subscribe) and updated live on every toolbar switch while the dialog stays open. XAML header = the localized title `Run` + separator + the live-name `Run` (status-bar precedent) — NO new resx keys, so runtime language switching stays free; the window `Title` keeps the plain localized string.
   - The app's first transient VM with scoped subscriptions: the dialog VM is now `IDisposable` — the facade subscription parks in a `CompositeDisposable` and the window releases it on `Closed` (no per-dialog observer leak; the singleton VMs from T-016 keep their lifetime-long subscriptions by design). DI registration untouched — the transient's largest ctor auto-resolves the facade.
   - Tests 220 → 222 (13 Core + 117 App + 61 Infra + 31 UI): 2 new tests in `NewOrderDialogViewModelTests` pin the bootstrap from the current adapter name and the live switch; `CreateViewModel` gained an `exchanges:` parameter and a two-adapter facade helper. GATE PASSED; resx parity untouched (95/95 — no new keys, as designed). The new tests assert the synchronous emissions directly (no bounded polling — there is no cross-thread event in the tested path: the facade emits synchronously inside `Activate`).
-  - Probe (UIA, real network, ru locale): the dialog opened via the Trading menu → the header read `Новый ордер — Binance`; the toolbar combo switched to Demo WHILE THE DIALOG STAYED OPEN (the same window element dumped before and after — no reopen) → the header read `Новый ордер — Demo`; the status bar chip flipped `Binance · Paper` → `Demo · Paper` and the version chip read `0.1.0-alpha.17` in the same dump. Probe-infra notes for reuse: the modal Avalonia dialog is INVISIBLE to the PId top-level query — bind it via hwnd enumeration + `AutomationElement.FromHandle`; the menu item's real name carries an ellipsis (`Новый ордер…`), so match by prefix, not equality; screenshots were skipped this time (a bad `[int]` cast on the DPI-scaled rect in the probe script) — the text dumps carry the evidence.
+  - Probe (UIA, real network, localized UI): the dialog opened via the Trading menu → the header read `New order — Binance`; the toolbar combo switched to Demo WHILE THE DIALOG STAYED OPEN (the same window element dumped before and after — no reopen) → the header read `New order — Demo`; the status bar chip flipped `Binance · Paper` → `Demo · Paper` and the version chip read `0.1.0-alpha.17` in the same dump. Probe-infra notes for reuse: the modal Avalonia dialog is INVISIBLE to the PId top-level query — bind it via hwnd enumeration + `AutomationElement.FromHandle`; the menu item's real name carries an ellipsis (`New order…`), so match by prefix, not equality; screenshots were skipped this time (a bad `[int]` cast on the DPI-scaled rect in the probe script) — the text dumps carry the evidence.
   - Board correction folded in: the T-021 alpha.16 tail had left the `Directory.Build.props` comment stale (see the corrected T-021 tail above).
   - Branch tail: `Directory.Build.props` alpha.16 → alpha.17 (the in-file comment now flags T-022 → alpha.17, next alpha.18); `CHANGELOG.md` gains the alpha.17 section (`### Added (T-022 — the order dialog header names the active exchange)`).
 
@@ -462,19 +462,19 @@ the board and its section below.
   - Route shape (the async-void review fork): `LevelClicked` publishes as a hot `IObservable<OrderBookLevelClickedEventArgs>` (Subject-backed, fed on the UI thread); MainWindow subscribes through the house `SubscribeAsync` extension (task per press, one error callback logging `"Book level click stream failed"`, disposed with `Closed`) — zero `async void` at the seam. Placement was reviewed and KEPT View-side: the stream's source is the widget and the observer's effect needs the owner window; the VM gains nothing today (no decision logic to own) — revisit via `Interaction` if the VM ever must decide what a click means.
   - Hit-surface lesson: a plain Avalonia `Control` rendering only a custom draw op is NOT hit-tested — the first live clicks died silently. Fixed with a transparent child `Rectangle` bound to `Bounds` (events bubble to the widget); same defect class as the T-022 canvas-invisibility note.
   - Tests 254 → 268 (13 Core + 120 App + 42 UI + 93 Infra): the resolve matrix (8 layout tests), 3 `Prefill` facts on the dialog VM, 3 `SubscribeAsync` facts (per-press ordering, error routing, hot-source tolerance). GATE PASSED ×2; resx parity untouched (95/95 — no new strings).
-  - Probe (UIA + Serilog + pixel math, toolbar → Demo, BTC/USDT): the book column measured from the theme palette at 125 % DPI (ask bar `(73,26,30)`, bid bar `(16,61,37)`, navy midline `(18,25,45)`, pitch 17 px = 14 DIP). Bid row 0 click → «Новый ордер» opens prefilled BTC/USDT / «Купить» / `66993.30`, quantity EMPTY; ask row 0 → «Продать» / `67006.70`; Cancel closes each; the fresh log window contains no `Order dialog: placed`.
-  - Probe-infra notes: UIA `SetFocus` throws on Avalonia peers → Win32 `SetForegroundWindow` on the process window instead; the dialog title is «Новый ордер» and the side combo items are «Купить»/«Продать» — both from the ONE resx pair there is (`ZettaTrade.UI/Resources/Strings` en+ru; the earlier "App resx vs UI resx" split and the «Покупка»/«Продажа» claim were a mojibake misread of the ru file — corrected in T-025b; trust the peer dump, not memory).
+  - Probe (UIA + Serilog + pixel math, toolbar → Demo, BTC/USDT): the book column measured from the theme palette at 125 % DPI (ask bar `(73,26,30)`, bid bar `(16,61,37)`, navy midline `(18,25,45)`, pitch 17 px = 14 DIP). Bid row 0 click → "New order" opens prefilled BTC/USDT / "Buy" / `66993.30`, quantity EMPTY; ask row 0 → "Sell" / `67006.70`; Cancel closes each; the fresh log window contains no `Order dialog: placed`.
+  - Probe-infra notes: UIA `SetFocus` throws on Avalonia peers → Win32 `SetForegroundWindow` on the process window instead; the dialog title is "New order" and the side combo items are "Buy"/"Sell" — both from the ONE resx pair there is (`ZettaTrade.UI/Resources/Strings` en+ru; the earlier "App resx vs UI resx" split and the "Purchase"/"Sale" claim were a mojibake misread of the localized file — corrected in T-025b; trust the peer dump, not memory).
 
 ## T-025b — Fix the prefilled-dialog defects from the live review
 
-- **Branch:** `fix/dialog-prefill`, reported 2026-11-02 by the user right after the T-025 merge (two screenshots: the symbol AutoCompleteBox popup hanging open over the just-prefilled dialog; pressing Place on the empty quantity shows «Количество не является числом: » with nothing after the colon).
+- **Branch:** `fix/dialog-prefill`, reported 2026-11-02 by the user right after the T-025 merge (two screenshots: the symbol AutoCompleteBox popup hanging open over the just-prefilled dialog; pressing Place on the empty quantity shows "Quantity is not a number: " with nothing after the colon).
 - **Origin:** the T-025 probe asserted the prefill VALUES but not the dialog's post-open state. The symbol load handler deliberately opens the dropdown while ANY text sits in the field (the slow-network, mid-typing affordance) — and a click prefill IS such text, so the popup echoed the clicked level over the layout. The empty-quantity refusal fell into the "not a number" parse branch, whose message dangles on a blank argument.
 - **What:** a prefill is not a typist's intent — while the field holds its untouched click payload the suggestions stay empty (the dropdown cannot open) and the FIRST editing change releases the hold; empty/whitespace quantity and limit price name the REQUIREMENT with dedicated resx keys instead of the dangling wording; unparsable input keeps the "not a number" message with the argument trimmed.
 - **Status:** done. Canon: the fix commit `1a6f18f` sits directly on develop — fast-forward (no merge commit; develop had only the T-025 docs commit `2f148fc` past the branch's cut base). Outcome:
   - `NewOrderDialogViewModel`: `Prefill` parks the `_prefilledSymbol` hold BEFORE assigning `SymbolInput`; the setter clears the hold on any differing edit; `RefreshSymbolSuggestions` returns the empty list while the hold is active (the invariant is documented and guarded by the setter); the `IsSymbolSuggestionsOpen` doc notes a prefill can never open the gate.
-  - `TryBuildRequest`: trimmed required-branches for the quantity and the limit price → new keys `NewOrder.QuantityRequired` («Количество обязательно») / `NewOrder.PriceRequired` («Лимитная цена обязательна») added to BOTH files of the single resx pair (`ZettaTrade.UI/Resources/Strings`); unparsable input keeps the NotANumber wording.
+  - `TryBuildRequest`: trimmed required-branches for the quantity and the limit price → new keys `NewOrder.QuantityRequired` ("Quantity is required") / `NewOrder.PriceRequired` ("Limit price is required") added to BOTH files of the single resx pair (`ZettaTrade.UI/Resources/Strings`); unparsable input keeps the NotANumber wording.
   - Tests 268 → 271 (13 Core + 123 App + 42 UI + 93 Infra): the empty-quantity prefill repro, a whitespace-quantity fact covering the trim, and the Limit-missing-price fact reworded to the required contract. GATE PASSED.
-  - Probe (the T-025 probe skeleton + new asserts, exit=0): bid0/ask0 clicks open the dialog on attempt 1; zero ListItems outside the combos and exactly 2 visible top-level windows (no popup); the prefill is exact (`BTC/USDT` / `66993.30` Buy, `67006.70` Sell), quantity EMPTY; Place on the empty quantity refuses with «Количество обязательно» while the fresh Serilog window has no `Order dialog: placed` and no `risk manager rejected`; Cancel closes.
+  - Probe (the T-025 probe skeleton + new asserts, exit=0): bid0/ask0 clicks open the dialog on attempt 1; zero ListItems outside the combos and exactly 2 visible top-level windows (no popup); the prefill is exact (`BTC/USDT` / `66993.30` Buy, `67006.70` Sell), quantity EMPTY; Place on the empty quantity refuses with "Quantity is required" while the fresh Serilog window has no `Order dialog: placed` and no `risk manager rejected`; Cancel closes.
   - Review note: the gray `0.01` in the quantity field is the TextBox placeholder, not a value — a click never assumes a size (the T-025 contract stands; the trader types the quantity). Confirmed correct with the user after an initial misread.
 
 ## T-026 — Working time frame (the picker replaces the hardcoded H1)
@@ -613,15 +613,15 @@ the board and its section below.
 ## T-037 — Exchange-grade time axis: density, calendar anchors, year labels (user-reported)
 
 - **Branch:** queued 2026-11-02 (from the same user review: at the 20-bar zoom floor the M1 chart grids every 5 minutes, M5 → 10 min, M15 → 30 min — the time step always lands one ladder rung above the bar step). Scope EXTENDED 2026-11-03 from the user's live review of the T-036 build: the COARSE end of the axis fails the same class of way.
-- **Origin (all proven against the current ladder):** (a) the time axis uses a FIXED 10-tick budget (`ChartAxisFormatting.TimeTickBudget`) and a ladder without fine rungs: a ~20-bar window then always picks one rung above (1m→5m, 5m→10m, 15m→30m); (b) between 28 d and 730 d the ladder holds only uniform epoch multiples (91/182/365/730 d), so a ~3.5-year W1 window picks the 182-day rung: the labels alternate февр./авг. while the day-of-month DRIFTS BACKWARD each half-year cycle (февр. 6 → февр. 5 → февр. 3 → февр. 2 — reads like time running in reverse (the user asked "it's like it goes backwards?" — quote translated from the original), the "MMM d" format prints NO year so four "февр." labels across three years are indistinguishable, and the epoch-anchored lines slice arbitrary weekdays BETWEEN the Monday-opened weekly candles; (c) a D1 window's 28-day grid lands on random calendar dates (апр. 27, мая 25, июн. 22 — no month starts), while terminals anchor calendar events: a daily chart grids month starts, a weekly chart grids months, a monthly chart grids years.
+- **Origin (all proven against the current ladder):** (a) the time axis uses a FIXED 10-tick budget (`ChartAxisFormatting.TimeTickBudget`) and a ladder without fine rungs: a ~20-bar window then always picks one rung above (1m→5m, 5m→10m, 15m→30m); (b) between 28 d and 730 d the ladder holds only uniform epoch multiples (91/182/365/730 d), so a ~3.5-year W1 window picks the 182-day rung: the labels alternate between short month names while the day-of-month DRIFTS BACKWARD each half-year cycle (the day numbers 6 → 5 → 3 → 2 — reads like time running in reverse (the user asked "it's like it goes backwards?" — quote translated from the original), the "MMM d" format prints NO year so four yearless month labels across three years are indistinguishable, and the epoch-anchored lines slice arbitrary weekdays BETWEEN the Monday-opened weekly candles; (c) a D1 window's 28-day grid lands on random calendar dates (late-month dates such as the 27th, 25th and 22nd — no month starts), while terminals anchor calendar events: a daily chart grids month starts, a weekly chart grids months, a monthly chart grids years.
 - **What:**
   1. the tick budget becomes measured from the label font (max label width + gap, clamped to a sane band), and the intraday ladder gains 2m/3m/2h/4h;
-  2. the day-and-coarser scale switches from uniform epoch multiples to CALENDAR ticks: steps land on month starts (1/2/3/6 months) and year starts (1/2/5/10 years), so a W1 window grids month boundaries, an MN1 window grids January-only, a D1 window never shows "апр. 27";
+  2. the day-and-coarser scale switches from uniform epoch multiples to CALENDAR ticks: steps land on month starts (1/2/3/6 months) and year starts (1/2/5/10 years), so a W1 window grids month boundaries, an MN1 window grids January-only, a D1 window never shows a late-month date;
   3. the label format becomes span-aware: intraday → "HH:mm" with midnight→date (unchanged); spans inside one year → "MMM d"; multi-year spans → month + year ("MMM 'yy"); year-scale steps → "yyyy" — no more yearless February triplets.
 - **Scope:** `ChartAxisFormatting.cs` (ladder, anchor policy, format policy), the draw pass consuming the measured budget in `CandlestickChart.cs`, tests. No Core, no resx.
 - **Acceptance:** pixel probe (the T-035/T-036 harness): the W1 repro reads as month-start labels WITH years; the D1 repro grids month starts; at the zoom floor M1 grids below 5 minutes; wide windows re-bucket exactly as before (the diff-based re-bucket assertions hold); no glyph clipping (edge asserts stay 0).
 - **Tests:** the rung picker bands for every TF×window pairing from the reports, the calendar anchor policy (month/year starts, leap years, the Feb-day-backward repro pinned as a pure fact), the format policy (the span thresholds "MMM d" vs "MMM 'yy" vs "yyyy"), the measured-budget calibration against the on-screen font.
-- **Status:** done. Canon: the feature commits `2a7257c` (the measured tick budget + the fine 2m/3m/2h/4h rungs; CALENDAR day-and-coarser anchors — W1 grids month starts, MN1 January-only, D1 grids month starts; span-aware formats "MMM d" / "MMM 'yy" / bare "yyyy") and `b5d3afa` are on develop (the user merged `feat/time-grid` as a fast-forward; the branch also carried the user-approved `0657eb9` — the slnx now groups ONLY the test projects under a `/tests/` solution folder, src stays at the root). `b5d3afa` ships the user's pre-merge review asks: the axis label culture resolves on the UI thread into the immutable per-redraw snapshot (`ChartTickCulture.Resolve()`: the applied UI language first, the OS UI culture as the ungated fallback) because the Skia draw pass runs on Avalonia's render thread where the ambient culture still holds the process default — a live language switch re-inks months AND price separators (ru comma/space vs en dot); and the persisted `UI.ChartUse12HourClock` (default false = the 24-hour view the axis always printed; the settings window gains a third localized time-format row, `Chart.TimeFormat*` en+ru) applied through `ChartViewModel` (startup-walk restore + live `Changes`) without a restart — 12h labels are a plain culture-mapped "h:mm tt" (.NET 10's ICU data ships AM/PM designators for every installed culture, so the Latin-fallback idea was dead code and was deleted). Pixel probes `PROBE PASSED`: t038 (settings-file A/B over cold starts, original bytes restored, crops eyeballed) — M1 ru+24h vs en+12h → time-gutter diff 2524 / price-gutter 48 (crops "07:10/08:20" vs "7:10 AM/8:20 AM"), language-only D1 A/B → 1335 (ru «авг. 3 …» vs en "Aug 3 …"), edge ink 0 everywhere; the t037 regression harness re-passed after the culture change (label clusters W1=8/D1out=13/M1floor=10/MN1=8, zoom diffs 739/1096/966 over jitter 0). Gate: `GATE PASSED`, 381 tests (13 Core + 158 App + 117 UI + 93 Infra). Ops note: two distinct tests flaked once each under the gate's parallel build load (the 60-fps order book perf test; one subscription timing test) — green in isolation and on the clean rerun. Worktree `zt-time-grid` and branch removed post-merge.
+- **Status:** done. Canon: the feature commits `2a7257c` (the measured tick budget + the fine 2m/3m/2h/4h rungs; CALENDAR day-and-coarser anchors — W1 grids month starts, MN1 January-only, D1 grids month starts; span-aware formats "MMM d" / "MMM 'yy" / bare "yyyy") and `b5d3afa` are on develop (the user merged `feat/time-grid` as a fast-forward; the branch also carried the user-approved `0657eb9` — the slnx now groups ONLY the test projects under a `/tests/` solution folder, src stays at the root). `b5d3afa` ships the user's pre-merge review asks: the axis label culture resolves on the UI thread into the immutable per-redraw snapshot (`ChartTickCulture.Resolve()`: the applied UI language first, the OS UI culture as the ungated fallback) because the Skia draw pass runs on Avalonia's render thread where the ambient culture still holds the process default — a live language switch re-inks months AND price separators (ru comma/space vs en dot); and the persisted `UI.ChartUse12HourClock` (default false = the 24-hour view the axis always printed; the settings window gains a third localized time-format row, `Chart.TimeFormat*` en+ru) applied through `ChartViewModel` (startup-walk restore + live `Changes`) without a restart — 12h labels are a plain culture-mapped "h:mm tt" (.NET 10's ICU data ships AM/PM designators for every installed culture, so the Latin-fallback idea was dead code and was deleted). Pixel probes `PROBE PASSED`: t038 (settings-file A/B over cold starts, original bytes restored, crops eyeballed) — M1 ru+24h vs en+12h → time-gutter diff 2524 / price-gutter 48 (crops "07:10/08:20" vs "7:10 AM/8:20 AM"), language-only D1 A/B → 1335 (the localized month label vs the English "Aug 3 …"), edge ink 0 everywhere; the t037 regression harness re-passed after the culture change (label clusters W1=8/D1out=13/M1floor=10/MN1=8, zoom diffs 739/1096/966 over jitter 0). Gate: `GATE PASSED`, 381 tests (13 Core + 158 App + 117 UI + 93 Infra). Ops note: two distinct tests flaked once each under the gate's parallel build load (the 60-fps order book perf test; one subscription timing test) — green in isolation and on the clean rerun. Worktree `zt-time-grid` and branch removed post-merge.
 
 ## T-038 — Draggable splitters: resize the chart / depth / assistant columns (user-reported)
 
@@ -667,7 +667,7 @@ the board and its section below.
 ## T-042 — Settings window polish: the time-format label collision + the SMA tooltip (user-reported)
 
 - **Branch:** queued 2026-11-04 (user report right after the T-034 merge, quote translated from the original: "in the settings the combo box overlaps the 'time format' label; and SMA could use a tooltip explaining what it is")
-- **Origin:** the T-034 settings row added a fourth grid row whose longest label ("Формат времени") no longer fits the fixed 110 px label column — the combo overlaps the text; the new SMA row renders a bare "SMA" checkbox with no hint of what the indicator is.
+- **Origin:** the T-034 settings row added a fourth grid row whose longest label ("Time format") no longer fits the fixed 110 px label column — the combo overlaps the text; the new SMA row renders a bare "SMA" checkbox with no hint of what the indicator is.
 - **What:** the settings grid's label column sizes to its content (Auto + a column gap) instead of the fixed 110 px, so every language's labels clear their controls; the SMA checkbox carries a tooltip (a wrapped localized sentence) explaining the simple moving average.
 - **Scope:** `SettingsWindow.axaml` (grid columns, ToolTip.Tip), resx `Chart.Indicators.SmaTip` en+ru.
 - **Acceptance:** probe (the T-030/T-038 settings harness): in BOTH en and ru the time-format label's UIA rect intersects no combo rect; hovering the SMA checkbox pops the tooltip with the localized text (en asserted by text, ru by the resx-extracted prefix + screenshot).
@@ -2091,8 +2091,8 @@ the board and its section below.
   `Livery.Tests`. The choice inside the task's fork ((a) re-tune vs (b) a dedicated
   hover/focus key): (a) — the Accent becomes the interactive-strength token, no markup moves,
   no new role rolls out; dark #0f3460 → #2563eb (hover 1.36 → 3.27, focus 1.58 → 3.24), light
-  #dee2e6 → #3b82f6 (1.24 → 3.56 hover, 1.30 → 3.68 focus, и чёрный TextPrimary на заливке
-  держит 4.5), oled #1a1a1a → #2563eb (1.14 → 3.27); midnight and trading-pro already
+  #dee2e6 → #3b82f6 (1.24 → 3.56 hover, 1.30 → 3.68 focus, and black TextPrimary on the fill
+  keeps 4.5), oled #1a1a1a → #2563eb (1.14 → 3.27); midnight and trading-pro already
   answered the contract untouched. The battery pins the five shipped files + the generated
   sample through the real `ThemeManager.InitializeAsync` first-run path (a pre-existing empty
   user directory never triggers the sample branch — the fact creates no directory before the
@@ -2480,7 +2480,7 @@ the board and its section below.
   keyboard routing (the T-095 contract) unchanged.
 - **Tests:** the wizard swatch pin (sharing the converter tests), the palette grouping goldens,
   the sheet template pin.
-- **Status:** done. Canon: work commit `0d571fc` (alpha.106). No satellite release rode it (Livery 0.1.7 landed with the previous task). The wizard's theme picker rides the settings picker's OWN swatch shape (the same `PreviewColorsToBrushesConverter.Instance`, the same 10x10 radius-2 preview chip — the pins walk BOTH sources so a one-sided retune fails by name: the two pickers cannot disagree), and the walk speaks a localized step counter (`Wizard.Step.Counter` = "Step {0} of {1}" / "Шаг {0} из {1}") through the VM's injected `ILocalizationManager` (the codebase's established VM-localization seam) — a computed `StepCounter` property raised along the existing visibility-raise chain in the `SelectedStepIndex` setter, reading the position without the captions. The hotkey sheet renders its gestures as kbd-style keycap chips: `HotkeySheetRow` exposes computed `GestureParts` (the gesture split on its own "+" separator, empty entries dropped), the template binds an ItemsControl of chips — one chip per key ("Ctrl+K" reads as the two keys it is) — a recessed palette shape (the window's own Background fill inside a Border stroke on the Surface card, caption TextPrimary at CaptionFontSize); the trailing-text shape is pinned OUT. The palette's blank page groups the session's recents, the user's favorites and the other instruments with localized section headers (`Palette.Group.Recents/Favorites/Other` en+ru): the VM marks each pool's first LANDED row with a `PaletteGroupKind` (a pool whose head falls beyond the MaxResults cap prints no header — honest), the row record carries the nullable kind + computed bools, and the template prints the caption above the head row. The headers are the rows' own visuals — they NEVER occupy a selection index, so the T-095 keyboard route walks the same flat list it always has (pinned by a count + route fact); a typed query is one ranked pool, no heads there; compare mode's blank page rides the same pool page over its exchange-filtered instruments. The header captions ride `loc:Localized` (the Livery extension returns a live observable binding — re-localizes free, no VM language subscription). Tests: FirstRunWizardViewModelTests grew the FakeLocalization (the parameterized recipe records key+args) + 2 counter facts; SymbolPaletteViewModelTests grew 4 grouping goldens (pool heads in order, heads off continuations + query pages, a pool-absent case, the selection-index fact); SmallSurfacesPinsTests (4 facts: the swatch shape over both sources, the step counter + resx, the keycap chips + the dropped trailing-text shape, the palette headers + resx). Gate: attempt 2 (attempt 1 ate the load-sensitive App.Tests family — DerivedSystemKeysPublishTests x2 + WorkspaceLayoutViewModelTests tripped, isolated reruns 18/18 green). Smoke: alive 15 s `0.1.0-alpha.106+0d571fc…`, 58-entry slice 51 INF / 7 WRN, 0 ERR/FTL.
+- **Status:** done. Canon: work commit `0d571fc` (alpha.106). No satellite release rode it (Livery 0.1.7 landed with the previous task). The wizard's theme picker rides the settings picker's OWN swatch shape (the same `PreviewColorsToBrushesConverter.Instance`, the same 10x10 radius-2 preview chip — the pins walk BOTH sources so a one-sided retune fails by name: the two pickers cannot disagree), and the walk speaks a localized step counter (`Wizard.Step.Counter` = "Step {0} of {1}" in both catalogs) through the VM's injected `ILocalizationManager` (the codebase's established VM-localization seam) — a computed `StepCounter` property raised along the existing visibility-raise chain in the `SelectedStepIndex` setter, reading the position without the captions. The hotkey sheet renders its gestures as kbd-style keycap chips: `HotkeySheetRow` exposes computed `GestureParts` (the gesture split on its own "+" separator, empty entries dropped), the template binds an ItemsControl of chips — one chip per key ("Ctrl+K" reads as the two keys it is) — a recessed palette shape (the window's own Background fill inside a Border stroke on the Surface card, caption TextPrimary at CaptionFontSize); the trailing-text shape is pinned OUT. The palette's blank page groups the session's recents, the user's favorites and the other instruments with localized section headers (`Palette.Group.Recents/Favorites/Other` en+ru): the VM marks each pool's first LANDED row with a `PaletteGroupKind` (a pool whose head falls beyond the MaxResults cap prints no header — honest), the row record carries the nullable kind + computed bools, and the template prints the caption above the head row. The headers are the rows' own visuals — they NEVER occupy a selection index, so the T-095 keyboard route walks the same flat list it always has (pinned by a count + route fact); a typed query is one ranked pool, no heads there; compare mode's blank page rides the same pool page over its exchange-filtered instruments. The header captions ride `loc:Localized` (the Livery extension returns a live observable binding — re-localizes free, no VM language subscription). Tests: FirstRunWizardViewModelTests grew the FakeLocalization (the parameterized recipe records key+args) + 2 counter facts; SymbolPaletteViewModelTests grew 4 grouping goldens (pool heads in order, heads off continuations + query pages, a pool-absent case, the selection-index fact); SmallSurfacesPinsTests (4 facts: the swatch shape over both sources, the step counter + resx, the keycap chips + the dropped trailing-text shape, the palette headers + resx). Gate: attempt 2 (attempt 1 ate the load-sensitive App.Tests family — DerivedSystemKeysPublishTests x2 + WorkspaceLayoutViewModelTests tripped, isolated reruns 18/18 green). Smoke: alive 15 s `0.1.0-alpha.106+0d571fc…`, 58-entry slice 51 INF / 7 WRN, 0 ERR/FTL.
 
 ## T-162 — Product identity: the app icon and the title-bar brand
 
@@ -2551,7 +2551,7 @@ the board and its section below.
 
 ## T-168 — The backtest picker offers the standard pack's first strategy (the strategy seam rides the SDK contract 2.1.0)
 
-- **Branch:** feat/strategy-pack, worktree zt-strategy-pack, based on develop@47b401a (claimed 2026-11-11; filed from the user's report — "В backtest список стратегий пуст").
+- **Branch:** feat/strategy-pack, worktree zt-strategy-pack, based on develop@47b401a (claimed 2026-11-11; filed from the user's report — "the strategy list is empty in backtest", translated from the original).
 - **Origin:** the backtest window's strategy picker reads the T-111 strategy seam, whose only source is the plugins-directory scan (`PluginStrategyCatalog` over `ConfigPathResolver.PluginsDirectory`). The standard pack (T-163) carries only the seven indicator plugins — no `IStrategy` assembly ships anywhere — so the scan honestly answers zero and the picker renders empty. A product gap, not a loader bug.
 - **What:** the strategy implementation contract moves into the versioned SDK contract (`ZettaTrade.Plugins.Abstractions` 2.0.0 -> 2.1.0, additive): `IStrategy`, the SDK-owned `StrategyContext` (string symbol/interval over the existing `IndicatorBar` OHLC shape — app entities never reach the surface, the NU5104 lesson) and the `StrategyStance` vocabulary, all in the seam's canonical `ZettaTrade.Strategies` namespace so the app tree compiles unchanged. The app-side demo (T-111's golden cross) moves to the standard pack satellite as the first shipped strategy (`ZettaTrade.Plugins.SmaCross`, id `sma-golden-cross`, the classic 50/200 — the host's 256-bar window carries it); the pack rides 0.1.0 -> 0.2.0, and the consumer pin moves in the same series.
 - **Scope:** the in-tree contract + seam adaptation (the single `Evaluate` call site — `StrategyHost` — gains the app->SDK bar adapter), the Plugins satellite (the new strategy project, the pack bump), then the consuming bump here; no trading-path code.
@@ -5354,9 +5354,10 @@ the board and its section below.
 
 ## T-234 - The window family rides the variant-A grammar; the dialog paddings and widths unify
 
-- **Branch:** queued 2026-11-14 (the user's review of the T-223 landing: "теперь мне
-  нравится как в настройках сделано... остальные окна унифицировать... посмотри местами
-  отступы и размер текста"). The worktree `zt-windows-unify`, base `develop`@9350870.
+- **Branch:** queued 2026-11-14 (the user's review of the T-223 landing: "now I
+  like how the settings are done... unify the other windows... check the spacing
+  and text size in places", translated from the original). The worktree
+  `zt-windows-unify`, base `develop`@9350870.
 - **Origin:** the settings window (T-184/T-222/T-223) is the approved reference; the rest
   of the window family predates it. The survey: 12 windows still ride fixed frames
   (`CanResize="False"` — the settings pin declared that era over at T-222); the dialog
@@ -6131,7 +6132,7 @@ the board and its section below.
   the right-margin S/R tags ride ONE label column the pure `ChartLabelStack` keeps
   collision-free (the heaviest level keeps priority, the rest push aside); a level beyond the
   visible axis stays off-plot — never a clamped line claiming the edge. resx en+ru:
-  `Chart.AutoLevels.Support` ("S" / "П") and `Chart.AutoLevels.Resistance` ("R" / "С").
+  `Chart.AutoLevels.Support` ("S") and `Chart.AutoLevels.Resistance` ("R").
   Tests: 7 `SwingPivots` goldens (the triangular detection, the plateau's earliest bar, the
   equal-retest break vs the strictly-lower run, the series-bound cap, the min-strength filter,
   the empty/short absences, the lookback's legal floor) + 6 `AutoLevels` goldens (the
@@ -6380,8 +6381,10 @@ the board and its section below.
   in the input row, else the standard send discipline (the localized failure line, the stop,
   the busy guard) answers; the `MainWindow` route - the registration rides the dialog's
   lifetime, the review closes the transient window and lands the prompt through the menu's own
-  focus route; the `Stats.ReviewInChat` resx en+ru), `55e8e58` (`chore(release): 0.2.25`, the
-  props bump + the CHANGELOG section) lands through this close commit; written supervisor-solo.
+  focus route; the `Stats.ReviewInChat` resx en+ru), `55e8e58` (`chore(release)`, the
+  props bump + the CHANGELOG section; retargeted to `0.2.29` at landing — `develop`
+  claimed `0.2.25`…`0.2.28` while the branch waited) lands through this close commit;
+  written supervisor-solo.
   Lane decisions: the prompt carries ONLY the trade's journal facts - the T-114 market context
   already rides the chat's system prompt, so the review prompt never duplicates it (one closing
   line tells the model to use the workspace context when it is available); the side reads off
@@ -6899,3 +6902,161 @@ the board and its section below.
   state + counters + log. Class-only 8/8 green (the failing shape took 10.36 s, the
   passing 0.38 s). Shipped as one fix on `feat/update-consent-flake` — the claim
   `0724dc3`, the fix `b642c00`. Tests-only: no version bump, no launch smoke.
+
+## T-267 — UI declutter phase 0: quick fixes
+
+- **Branch:** `feat/ui-quick-fixes` off `develop` (queued 2026-12-03, the UI review).
+- **Status:** done. Canon: built on `feat/ui-quick-fixes` off `develop` @ `d701193`; shipped as
+  `0.2.25` (see CHANGELOG.md).
+- **Origin:** defects that break or crowd the shell today; none of them needs a new layout.
+- **What:**
+  - Settings: an expanded section card paints its header as a filled accent bar — likely the
+    checked `ToggleButton` template leaking through `SectionCards.axaml`; restore the quiet
+    header. Drop the rail meta-note ("Sections collapse; long lists scroll…") and add bottom
+    padding so the last card clears the pinned footer. Move "Check for updates" and
+    "Auto-update" out of Appearance into a General section.
+  - Trade tape: the whale-filter header overflows the 160 px minimum and `Clear` lands outside the
+    column. Move the filter behind an icon/flyout and keep `Clear` inside the header; verify at
+    160, 200 and 240 px.
+  - New order: the price and trigger captions render while their fields are hidden
+    (`IsPlainPriceCaption` vs `IsPriceRequired` in `NewOrderDialogViewModel`); tie every caption to
+    field visibility. Stretch Buy/Sell to half width each, drop the venue subtitle that repeats
+    the window title, and group the ticket as Order / Price / Options / Summary.
+  - Positions and statistics: one tab typography, empty states instead of zero-filled tables,
+    date pickers instead of the three plain "day month year" fields.
+  - Status bar: two adjacent "Bybit" chips are ambiguous; label them Data and Trade, or merge.
+- **Scope:** the settings, ticket, positions, statistics and main-window views plus their view
+  models; resx en+ru; view-model tests.
+- **Acceptance:** no horizontal overflow at 1280x800 and 1024x600; no caption without a field; one
+  filled primary action per dialog; icon-only controls carry accessible names; gate passes.
+- **Tests:** the ticket visibility matrix (market/limit/stop/oco/bracket), the settings-card
+  expansion state, the six-tab rail bounds, the settings-rail walk in the E2E round-trip, resx
+  parity via the gate.
+- **Result:** the settings headers restate the quiet fill on the Fluent template's content
+  presenter (rest/checked/pointerover/pressed); the rail note is gone; every page carries a
+  16 px bottom clearance above the footer; the update check and auto-update loop ride a new
+  General tab (the rail now has six categories, the default selection moved with it). The tape
+  head folds the whale threshold into its filter's flyout with an active dot and makes Clear an
+  icon action. The ticket's captions gate on their fields, Buy/Sell stretch, the repeated title
+  header yields to ORDER/PRICE/OPTIONS/SUMMARY captions, and the TESTNET badge stays. The
+  positions tabs ride the compact caption voice, the shared empty state lands in the row
+  grammar, and the stats bucket tables hide while no trades are booked (the "day month year"
+  fields were already `DatePicker` watermarks). The status bar labels its two venue chips Data
+  and Trade. Tests: the caption matrix, the whale filter's active state, the six-tab rail and
+  the updates card pins; en+ru keys added and the removed note key dropped.
+
+## T-268 — UI declutter phase 1: workspace
+
+- **Branch:** `feat/workspace-declutter` off `develop` (queued 2026-12-03, the UI review; after
+  T-267).
+- **Status:** done. Canon: built on `feat/workspace-declutter` off `develop` @ `066ec88`; shipped as
+  `0.2.26` (see CHANGELOG.md).
+- **Origin:** the chart header carries about 20 controls in up to three wrapped rows (~227 px, 18%
+  of a 900 px window); all five overlays default on; the signal rail defaults to 228 px; watchlist
+  rows are ~80 px; the order book stacks the ladder with a cumulative depth chart; fixed columns
+  leave ~390 px of chart at 1280 and ~130 px at the 1024 minimum.
+- **What:**
+  - Chart header: a compact symbol chip that opens the Ctrl+K palette, last price with change,
+    timeframe, a Chart menu (type/scale), `Overlays · N`, and an overflow menu (export, templates,
+    compare); drawing tools fold into one flyout.
+  - Overlays: fresh profiles default to candles + VWAP; volume profile, session opens/range/shading
+    start off; the minutes field shows only with Sessions on and carries a label. A one-time
+    migration flips stored values only when they still equal the old defaults, so explicit choices
+    survive.
+  - Signal rail: default collapsed to a `Signals · N` row; expanding shows the latest reading per
+    strategy with a non-flat filter.
+  - Watchlist: 48 px rows, right-aligned tabular numerics, one toolbar (list picker, add,
+    overflow); list management moves to Settings → Workspace; sparklines 48x16.
+  - Order book: the cumulative depth chart becomes a Ladder/Depth tab pair; the ladder keeps the
+    height.
+  - Responsive breakpoints: below 1400 px the tape column folds away, the book and watchlist clamp
+    and the AI column becomes a drawer; the chart keeps at least 60% of the workspace at 1280.
+- **Scope:** the main window, chart/book/watchlist/tape panels, their view models, `UiSettingsKeys`
+  defaults and the one-time migration, resx en+ru, tests.
+- **Acceptance:** chart header at most 2 rows and 8 visible controls; at least 16 watchlist rows at
+  900 px height; chart at least 60% width at 1280x800; no overflow at 1024x600; the 60 fps order
+  book and the sub-millisecond WS budget are unchanged.
+- **Tests:** breakpoint-state view-model tests, the overlay-default migration matrix, header
+  composition tests where the view model exposes the state.
+- **Result:** the header is a two-row band with six controls — the symbol chip (the Ctrl+K palette),
+  the ticker price and 24h change, the time frame, the Chart menu, `Overlays · N` and the overflow —
+  while the drawing tools fold under one armed flyout. Fresh profiles keep candles + VWAP and the
+  one-time migration flips only untouched stored defaults. The rail starts as the `Signals · N`
+  summary, keeps one line per strategy and persists its expansion. Watchlist rows pack to 48 px with
+  two caption lines and a 48×16 sparkline; list management moved to Settings → Workspace. The book's
+  depth chart rides a Ladder/Depth tab pair. Below 1400 px the tape folds, the book/watchlist clamp
+  to 240/200 px and the assistant becomes a drawer; crossing back restores the captured widths
+  without a settings write. Tests: breakpoint flips and captures, the migration matrix, header
+  composition, the rail summary/filter, the drawing-tools flyout and the 60% chart share at 1280.
+
+## T-269 — UI declutter phase 2: design-system polish
+
+- **Branch:** `feat/design-polish` off `develop` (queued 2026-12-03, the UI review; after T-268).
+- **Status:** done. Canon: built on `feat/design-polish` off `develop` @ `ba320f4`; shipped as
+  `0.2.27` (see CHANGELOG.md) with Livery 0.1.18. The human usability check cannot run in an agent
+  session; it is carried by T-270, where its notes land.
+- **Origin:** the type ramp is 11/13/14/16 with no display step, so prices and PnL cannot outrank
+  labels; blue (`Accent`) and yellow (`Highlight`) both mean "active", and yellow also paints VWAP,
+  sessions, favorites and the update chip; settings carry developer prose; several windows lack
+  empty states; the "30" minutes field is unlabeled.
+- **What:**
+  - Typography: add a display step (20/24) for last price, PnL and headline stats; panel titles
+    drop to 12–13 medium in secondary ink. The tokens land in the Livery satellite first; this
+    task carries the one-line consuming bump and the in-tree application.
+  - Accent roles: blue = primary action, yellow = data highlight, green/red = direction; remove
+    yellow from chrome (toggles, favorites, chips) and audit every use.
+  - Content: settings paragraphs become tooltips or docs links, sentence case, one hint line per
+    field; state the save model (theme/language instant, pairs on Save) or unify it.
+  - Empty/loading/error states across the secondary windows.
+  - Accessibility: label the minutes field, check 11 px contrast, name every icon-only control.
+  - A usability check with 3–5 traders over five tasks (place an order, add a symbol, switch
+    timeframe, find an overlay, manage a list), recorded in the close-out section.
+- **Scope:** the Livery satellite (tokens) plus the consuming bump, views, resx en+ru, docs.
+- **Acceptance:** one accent role per color; the display step is used by every headline number; no
+  settings paragraph longer than two lines; icon-only controls named; AA contrast at the smallest
+  text size; the usability notes land in the close-out.
+- **Tests:** Livery token tests in the satellite; the in-tree a11y checks that already exist; the
+  usability notes are a docs artifact, not an automated test.
+- **Result:** Livery 0.1.18 adds `HeadlineFontSize` 20 and `DisplayFontSize` 24 with the 13 px
+  medium secondary panel title; the satellite suite is 63/63 green and PR #1 landed on `main`.
+  In-tree, the chart's last price and every trade-stat headline number ride the display/headline
+  steps, while panel titles stop competing with them. The accent audit moved chrome to `Accent`
+  (focus rings, armed toggles, favorites, badges, the update chip, the logo tile, the trader's
+  chat turn) and left yellow on data (VWAP, sessions, the watchlist sparkline);
+  `ChipForegroundPublisher` now derives `AccentForeground` in the same theme-apply pass and the
+  per-theme pins assert AA (white on dark/midnight/oled/trading-pro, black on light). Fourteen
+  settings hints were cut to one or two lines with the long detail kept in tooltips, and the
+  footer states the save model — Save applies settings, secrets and hotkey edits store
+  immediately. The drawing tools glyph is a pencil in the strip's 12×12 / 1.5 px style, armed in
+  the accent stroke over the soft tint. Alerts and the screener's live-no-match page now carry
+  empty states. Accessibility: a source-walk test rejects an unnamed icon-only button in any
+  view, `ContrastTests` pins the 11 px `TextSecondary`/`TitleBar` pair on every shipped theme,
+  and the minutes field keeps its visible label and automation name. Note for the study: Accent
+  text below 14 px measures 3.5–4.1:1 on the shipped palettes, so armed text states use primary
+  ink with a weight shift and the soft tint instead of Accent-colored glyphs.
+  Tests: app suite 2673/2673, UI suite 488/488, Livery 63/63.
+
+## T-271 — Trade tape columns collide at the 160 px minimum
+
+- **Branch:** `feat/tape-columns` off `develop` (filed 2026-12-04, the user report).
+- **Status:** done. Canon: built on `feat/tape-columns` off `develop` @ `4d80ad1`; shipped as
+  `0.2.28` (see CHANGELOG.md).
+- **Origin:** at the tape's 160 px minimum the time and price columns share the same pixels —
+  `12:00:24` runs straight into `1548.00`, and a long size can reach the price — because the
+  price is centred on the widget width while every column keeps the full 11 px face.
+- **What:** plan the three columns from the measured row widths: the full clock while it fits,
+  the compact `HH:mm` when it does not, and price + size alone when even that would collide;
+  anchor the price and size with a real gutter so two columns can never share a pixel.
+- **Scope:** `src/ZettaTrade.UI/Charting` (the widget and the new column plan), its tests; no
+  public contract change.
+- **Acceptance:** at every width from 160 px up no two columns share a pixel; the full
+  `HH:mm:ss` clock returns as soon as the width allows it.
+- **Tests:** the pure column-plan matrix (full/compact/price-only modes and the no-overlap
+  invariants) plus the existing page-layout suite.
+- **Result:** the tape measures the visible page once per frame and plans the three anchors from
+  the widest row text. The full clock draws while it clears the price by the 10 px gutter; at
+  160 px the reported values fall to `HH:mm`, and price + size stay alone when even that would
+  collide. The price and size are right-aligned with the gutter at every width, so the reported
+  `12:00:241548.00` can no longer happen. Tests: the new pure column-plan matrix (the three
+  modes, the 160–320 px no-overlap invariant, the reported case and the compact trim) plus the
+  existing page-layout suite; app 2673/2673 and UI 496/496 green.
